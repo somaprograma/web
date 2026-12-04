@@ -23,11 +23,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - id: pages
+        uses: actions/configure-pages@v5
       - name: Preparar archivos públicos
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           mkdir _site
-          cp -r index.html *.css *.js img data CNAME robots.txt sitemap.xml _site/ 2>/dev/null || true
-          cp -r privacidad _site/ 2>/dev/null || true
+          cp -r index.html 404.html *.css *.js img data privacidad robots.txt _site/
+          [ -f CNAME ] && cp CNAME _site/ || true
+          # Rutas absolutas (vista previa en redes, canonical, logo) con la dirección real
+          sed -i -e "s#content=\"/#content=\"$BASE_URL/#g" -e "s#href=\"/\"#href=\"$BASE_URL/\"#" \
+                 -e "s#\"url\":\"/\"#\"url\":\"$BASE_URL/\"#" -e "s#\"logo\":\"/#\"logo\":\"$BASE_URL/#" _site/index.html
+          # Si la web vive en una subcarpeta (usuario.github.io/repo), la 404 usa esa ruta
+          BASE_PATH=$(echo "$BASE_URL" | sed -E 's#https?://[^/]+##')
+          sed -i -e "s#\"/img/#\"$BASE_PATH/img/#g" -e "s#\"/styles.css#\"$BASE_PATH/styles.css#" -e "s#href=\"/\"#href=\"$BASE_PATH/\"#" _site/404.html
+          printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$BASE_URL" > _site/robots.txt
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>%s/</loc><lastmod>%s</lastmod></url>\n</urlset>\n' "$BASE_URL" "$(date -u +%F)" > _site/sitemap.xml
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

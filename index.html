@@ -9,8 +9,18 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="SOMA — Una dosis de realidad en un mundo feliz">
 <meta property="og:description" content="Debates sin filtros entre posturas opuestas. 3,7 millones de visualizaciones en un año.">
-<meta property="og:image" content="img/og.jpg">
+<meta property="og:image" content="/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="/">
+<meta property="og:url" content="/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="SOMA">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"SOMA","alternateName":"SOMA programa","url":"/","logo":"/img/emblem.png","email":"equipoprogramasoma@gmail.com","description":"Debates sin filtros entre posturas opuestas.","foundingDate":"2025-07","sameAs":["https://www.youtube.com/@somaprograma","https://www.instagram.com/somaprograma","https://www.patreon.com/somaprograma","https://somaprograma.substack.com"]}
+</script>
+
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +35,7 @@
 <header class="header">
   <nav class="wrap nav" aria-label="Principal">
     <a class="brand" href="#inicio">
-      <img src="img/emblem.png" alt="" width="48" height="48">
+      <img src="img/emblem-128.png" alt="" width="48" height="48">
       <span><span class="brand-name">SOMA</span><span class="brand-sub">PROGRAMA</span></span>
     </a>
     <div class="nav-links">
@@ -55,7 +65,12 @@
   <div class="hero-media">
     <p class="b-label">Último debate</p>
     <div class="hero-photo">
-      <div class="player"><iframe id="latest-player" src="https://www.youtube-nocookie.com/embed/bVz9KoMUSQ4" title="Último debate de SOMA" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      <div class="player" id="latest-player" data-id="bVz9KoMUSQ4">
+        <button type="button" class="player-btn" aria-label="Reproducir el último debate de SOMA">
+          <img class="player-poster" src="img/mesa3.jpg" alt="" width="1280" height="1261">
+          <span class="player-play" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+        </button>
+      </div>
     </div>
     <div class="hero-media-foot">
       <p class="latest-title" id="latest-title" hidden></p>
@@ -196,22 +211,22 @@
     <h3 class="b-sub">Formas de colaborar</h3>
     <ul class="b-offers">
       <li class="b-offer">
-        <img class="b-offer-logo" src="img/emblem.png" alt="" width="44" height="44" loading="lazy">
+        <img class="b-offer-logo" src="img/emblem-128.png" alt="" width="44" height="44" loading="lazy">
         <div class="b-offer-text"><h3>Mención</h3><p>Presentada por los conductores · Enlace en la descripción</p></div>
         <a class="offer-cta" href="#contacto" data-modalidad="Mención">Solicitar propuesta <span aria-hidden="true">→</span></a>
       </li>
       <li class="b-offer">
-        <img class="b-offer-logo" src="img/emblem.png" alt="" width="44" height="44" loading="lazy">
+        <img class="b-offer-logo" src="img/emblem-128.png" alt="" width="44" height="44" loading="lazy">
         <div class="b-offer-text"><h3>Segmento patrocinado</h3><p>Espacio propio en el programa · Intervención personalizada</p></div>
         <a class="offer-cta" href="#contacto" data-modalidad="Segmento patrocinado">Solicitar propuesta <span aria-hidden="true">→</span></a>
       </li>
       <li class="b-offer is-featured">
-        <img class="b-offer-logo" src="img/emblem.png" alt="" width="44" height="44" loading="lazy">
+        <img class="b-offer-logo" src="img/emblem-128.png" alt="" width="44" height="44" loading="lazy">
         <div class="b-offer-text"><h3>Episodio patrocinado <span class="b-badge">Recomendado</span></h3><p>Patrocinador principal · Presencia visual · Exclusividad sectorial</p></div>
         <a class="offer-cta" href="#contacto" data-modalidad="Episodio patrocinado">Solicitar propuesta <span aria-hidden="true">→</span></a>
       </li>
       <li class="b-offer">
-        <img class="b-offer-logo" src="img/emblem.png" alt="" width="44" height="44" loading="lazy">
+        <img class="b-offer-logo" src="img/emblem-128.png" alt="" width="44" height="44" loading="lazy">
         <div class="b-offer-text"><h3>Colaboraciones a medida</h3><p>Varios episodios · Shorts y redes · Formatos especiales</p></div>
         <a class="offer-cta" href="#contacto" data-modalidad="Colaboraciones a medida">Hablemos <span aria-hidden="true">→</span></a>
       </li>
@@ -438,7 +453,7 @@
 <footer class="footer">
   <div class="wrap">
     <div class="footer-brand">
-      <img src="img/emblem.png" alt="" width="64" height="64" loading="lazy">
+      <img src="img/emblem-128.png" alt="" width="64" height="64" loading="lazy">
       <div><span class="brand-name" style="font-size: 22px">SOMA</span><span class="motto">Una dosis de realidad en un mundo feliz.</span></div>
     </div>
     <small><a href="https://www.youtube.com/@somaprograma">YouTube</a> · <a href="https://www.instagram.com/somaprograma">Instagram</a> · <a href="privacidad/">Aviso legal y privacidad</a> · © <span id="year">2026</span> SOMA</small>

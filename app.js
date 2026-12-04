@@ -35,9 +35,17 @@
     // Último debate
     if (data.latest && data.latest.id) {
       var player = document.getElementById('latest-player');
-      if (player) {
-        player.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(data.latest.id);
-        player.title = data.latest.title || player.title;
+      if (player && !player.querySelector('iframe')) {
+        player.setAttribute('data-id', data.latest.id);
+        if (data.latest.title) player.setAttribute('data-title', data.latest.title);
+        var poster = player.querySelector('.player-poster');
+        if (poster) {
+          var fallback = poster.src;
+          poster.onerror = function () { poster.onerror = null; poster.src = fallback; };
+          poster.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(data.latest.id) + '/hqdefault.jpg';
+        }
+        var btn = player.querySelector('.player-btn');
+        if (btn && data.latest.title) btn.setAttribute('aria-label', 'Reproducir: ' + data.latest.title);
       }
       var t = document.getElementById('latest-title');
       if (t && data.latest.title) { t.textContent = data.latest.title; t.hidden = false; }
@@ -50,6 +58,21 @@
       if (!isNaN(d)) up.textContent = 'Cifras del canal actualizadas el ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + '.';
     }
   }
+
+  // Reproductor ligero: el vídeo de YouTube solo se carga al pulsar
+  var lp = document.getElementById('latest-player');
+  if (lp) lp.addEventListener('click', function (e) {
+    if (!e.target.closest('.player-btn')) return;
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(lp.getAttribute('data-id')) + '?autoplay=1&rel=0';
+    f.title = lp.getAttribute('data-title') || 'Último debate de SOMA';
+    f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.allowFullscreen = true;
+    lp.innerHTML = '';
+    lp.appendChild(f);
+    f.focus();
+  });
 
   fetch('data/youtube.json', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })

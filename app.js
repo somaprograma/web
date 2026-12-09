@@ -121,6 +121,8 @@
   var modalidad = document.getElementById('f-modalidad');
   var loadedAt = Date.now();
   var CONTACT = 'equipoprogramasoma@gmail.com';
+  // Clave pública (publishable) de Supabase: puede estar en la web; la tabla solo admite añadir filas
+  var SUPABASE_KEY = 'sb_publishable_SZeQQURUCEq1MMIDZheNJg_YTOcNGaw';
   var SUBMIT_LABEL = submit.innerHTML;
 
   // Los botones de las tarjetas preseleccionan su modalidad
@@ -213,25 +215,37 @@
     var trap = form.querySelector('[name="_gotcha"]');
     if ((trap && trap.value) || Date.now() - loadedAt < 3000) { showDone(); return; }
 
-    if (form.action.indexOf('TU_ID_DE_FORMSPREE') !== -1) {
-      setStatus('El formulario todavía no está activado. Mientras tanto, escríbenos a ' + CONTACT + '.', true);
-      return;
-    }
-
     var web = document.getElementById('f-web');
     if (web.value && !/^https?:\/\//i.test(web.value.trim())) web.value = 'https://' + web.value.trim();
+
+    var val = function (id) { var v = document.getElementById(id).value.trim(); return v || null; };
+    var payload = {
+      nombre: val('f-nombre'),
+      empresa: val('f-empresa'),
+      email: val('f-email'),
+      web: val('f-web'),
+      modalidad: val('f-modalidad'),
+      objetivo: val('f-objetivo'),
+      presupuesto: val('f-presupuesto'),
+      mensaje: val('f-mensaje'),
+      privacidad: document.getElementById('f-privacidad').checked,
+      novedades: document.getElementById('f-novedades').checked
+    };
 
     setLoading(true);
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = ctrl && setTimeout(function () { ctrl.abort(); }, 15000);
 
-    fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; }); })
-      .then(function (res) {
+    fetch(form.action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Prefer: 'return=minimal' },
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (r) {
         setLoading(false);
-        if (res.ok) { showDone(); return; }
-        var detail = res.body && res.body.errors && res.body.errors.length ? ' (' + res.body.errors.map(function (x) { return x.message; }).join(', ') + ')' : '';
-        setStatus('No hemos podido enviar tu solicitud' + detail + '. Inténtalo de nuevo o escríbenos a ' + CONTACT + '.', true);
+        if (r.ok) { showDone(); return; }
+        setStatus('No hemos podido enviar tu solicitud. Inténtalo de nuevo o escríbenos a ' + CONTACT + '.', true);
       })
       .catch(function () {
         setLoading(false);

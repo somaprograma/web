@@ -32,14 +32,16 @@ python3 -m http.server 8000   # y abre http://localhost:8000
    - `CNAME` para `www` → `TU_USUARIO.github.io`
 3. En **Settings → Pages** escribe el dominio y activa **Enforce HTTPS**.
 
-## 2. Activar el formulario de patrocinio (Formspree)
+## 2. Formulario de patrocinio (Supabase)
 
-1. Crea una cuenta gratis en formspree.io con `equipoprogramasoma@gmail.com`.
-2. **New form** → copia el ID (lo que va tras `https://formspree.io/f/`).
-3. En `index.html` sustituye `TU_ID_DE_FORMSPREE` por ese ID.
-4. En Formspree → *Settings*, añade tu dominio en **Restrict to domain**.
+Las solicitudes se guardan en el proyecto de Supabase **soma-web**, tabla `patrocinios`.
 
-Mientras no se cambie el ID, el formulario avisa de que no está activo y muestra el correo.
+- **Ver solicitudes:** Supabase → *Table Editor* → `patrocinios`.
+- La web usa la clave pública (*publishable*), que está en `app.js`. La tabla solo
+  permite **añadir** filas desde la web; leerlas requiere entrar en Supabase.
+- El workflow *Mantener Supabase activo* llama cada hora a la función `ping()`
+  para que el proyecto gratuito no se pause.
+- Nunca pongas la clave secreta (`sb_secret_...`) en la web ni en el repositorio.
 
 ## 3. Datos de YouTube automáticos
 

@@ -246,9 +246,8 @@
     <p class="b-small">Para otras consultas: <a href="mailto:equipoprogramasoma@gmail.com">equipoprogramasoma@gmail.com</a></p>
   </div>
   <div class="form-wrap">
-      <!-- Envío con Formspree: cambia TU_ID_DE_FORMSPREE por el ID de tu formulario (ver README) -->
-      <form class="form" id="contact-form" action="https://formspree.io/f/TU_ID_DE_FORMSPREE" method="POST" novalidate>
-        <input type="hidden" name="_subject" value="Nueva solicitud de patrocinio · SOMA">
+      <!-- Envío a Supabase (tabla patrocinios); ver app.js -->
+      <form class="form" id="contact-form" action="https://wwuraukfiljyeuslesky.supabase.co/rest/v1/patrocinios" method="POST" novalidate>
 
         <div class="field">
           <label for="f-nombre">Nombre y apellidos</label>
@@ -314,7 +313,7 @@
             <dt>Responsable</dt><dd>SOMA programa · <a href="mailto:equipoprogramasoma@gmail.com">equipoprogramasoma@gmail.com</a></dd>
             <dt>Finalidad</dt><dd>Responder a tu solicitud y enviarte una propuesta de colaboración. Si marcas la casilla opcional, enviarte también novedades sobre oportunidades de patrocinio.</dd>
             <dt>Legitimación</dt><dd>Tu consentimiento, que puedes retirar en cualquier momento.</dd>
-            <dt>Destinatarios</dt><dd>No cedemos tus datos a terceros. El envío se gestiona mediante Formspree (EE. UU.), que actúa como encargado del tratamiento.</dd>
+            <dt>Destinatarios</dt><dd>No cedemos tus datos a terceros. Los datos se almacenan en Supabase (servidores en la Unión Europea), que actúa como encargado del tratamiento.</dd>
             <dt>Conservación</dt><dd>Mientras dure la relación comercial o hasta que solicites su supresión.</dd>
             <dt>Derechos</dt><dd>Acceso, rectificación, supresión, oposición, limitación y portabilidad, escribiendo al correo anterior. También puedes reclamar ante la Agencia Española de Protección de Datos. <a href="privacidad/" target="_blank">Información completa</a>.</dd>
           </dl>

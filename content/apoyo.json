@@ -1,0 +1,17 @@
+{
+  "_nota": "Vías de apoyo del público. status: activo | pronto | idea. Solo 'activo' y 'pronto' se muestran en la web. Cambia la url y el status cuando abráis cada una.",
+  "vias": [
+    {"id": "patreon", "status": "activo", "name": "Patreon", "line": "Apoyo mensual. A cambio: <strong>vota temas e invitados</strong>, acceso anticipado y contenido extra.", "cta": "Unirme en Patreon", "url": "https://www.patreon.com/somaprograma"},
+    {"id": "miembros", "status": "pronto", "name": "Miembros del canal", "line": "Únete desde YouTube con un clic: <strong>insignias, emojis</strong> y directos para miembros.", "cta": "Hazte miembro", "url": "https://www.youtube.com/@somaprograma/join"},
+    {"id": "puntual", "status": "pronto", "name": "Apoyo puntual", "line": "Un café, una vez. <strong>Sin suscripción</strong>.", "cta": "Invítanos a un café", "url": ""},
+    {"id": "tienda", "status": "pronto", "name": "Tienda", "line": "Camisetas, tazas y el <strong>pulsador rojo</strong> de SOMA.", "cta": "Ver la tienda", "url": ""},
+    {"id": "directos", "status": "idea", "name": "Debates en directo", "line": "SOMA con público: <strong>entradas</strong> para debates en vivo.", "cta": "Avisadme", "url": ""},
+    {"id": "substack", "status": "activo", "name": "Newsletter", "line": "Gratis. Lo mejor de SOMA <strong>cada dos semanas</strong> en tu correo.", "cta": "Suscribirme", "url": "https://somaprograma.substack.com"}
+  ],
+  "gratis": [
+    "Suscríbete y activa la campana en YouTube.",
+    "Comparte el debate que más te haya removido.",
+    "Comenta: el algoritmo premia la conversación.",
+    "Propón invitados y temas en Participa."
+  ]
+}

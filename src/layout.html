@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+<meta name="robots" content="{{ robots }}">
+<meta name="theme-color" content="#0B141B">
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SOMA">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"SOMA","alternateName":"SOMA programa","url":"{{ base_url }}/","logo":"{{ base_url }}/img/emblem.png","email":"{{ site.email }}","description":"Debates sin filtros entre posturas opuestas.","foundingDate":"{{ site.founded }}","sameAs":["https://www.youtube.com/@somaprograma","https://www.instagram.com/somaprograma","https://www.patreon.com/somaprograma","https://somaprograma.substack.com"]}
+</script>
+<link rel="icon" type="image/png" href="/img/favicon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preload" href="/fonts/fonts.css?v={{ v.fonts }}" as="style">
+<link rel="stylesheet" href="/fonts/fonts.css?v={{ v.fonts }}">
+<link rel="stylesheet" href="/styles.css?v={{ v.styles }}">
+<link rel="stylesheet" href="/b.css?v={{ v.b }}">
+<link rel="stylesheet" href="/site.css?v={{ v.site }}">
+<script src="/app.js?v={{ v.app }}" defer></script>
+</head>
+<body class="{{ body_class }}" data-supabase="{{ site.supabase_url }}" data-key="{{ site.supabase_key }}" data-email="{{ site.email }}">
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="header">
+  <nav class="wrap nav" aria-label="Principal">
+    <a class="brand" href="/">
+      <img src="/img/emblem-128.png" alt="" width="48" height="48">
+      <span><span class="brand-name">SOMA</span><span class="brand-sub">PROGRAMA</span></span>
+    </a>
+    <div class="nav-links">
+      {{ nav }}
+      <a class="btn btn-gold" href="/patrocinio/">Anúnciate</a>
+    </div>
+    <button type="button" class="menu-btn" aria-expanded="false" aria-controls="menu">
+      <span class="menu-btn-open">Menú</span><span class="menu-btn-close">Cerrar</span>
+    </button>
+  </nav>
+  <div class="menu-panel" id="menu" hidden>
+    <div class="wrap menu-inner">
+      {{ nav }}
+      <a href="/contacto/">Contacto</a>
+      <a class="btn btn-gold" href="/patrocinio/">Anúnciate en SOMA</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+{{ content }}
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <img src="/img/emblem-128.png" alt="" width="64" height="64" loading="lazy">
+      <div><span class="brand-name footer-name">SOMA</span><span class="motto">{{ site.tagline }}</span></div>
+    </div>
+    <nav class="footer-cols" aria-label="Pie de página">
+      <div><p class="footer-h">Programa</p><a href="/episodios/">Episodios</a><a href="/equipo/">Quiénes somos</a><a href="/participa/">Participa</a></div>
+      <div><p class="footer-h">Colabora</p><a href="/apoya/">Apóyanos</a><a href="/patrocinio/">Patrocinio</a><a href="/prensa/">Prensa</a><a href="/contacto/">Contacto</a></div>
+      <div><p class="footer-h">Legal</p><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/accesibilidad/">Accesibilidad</a></div>
+    </nav>
+  </div>
+  <div class="wrap footer-bottom">
+    <small>{% footer_socials %}</small>
+    <small>© {% year %} SOMA</small>
+  </div>
+</footer>
+</body>
+</html>

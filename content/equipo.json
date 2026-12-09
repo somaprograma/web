@@ -1,0 +1,42 @@
+[
+  {
+    "id": "aleix", "name": "Aleix Canamasas", "role": "Biólogo y antropólogo", "alias": "La Polilla de Darwin",
+    "photo": "/img/equipo/aleix.jpg",
+    "bio": [
+      "Biólogo por la UVic y máster en Antropología Biológica por la UB y la UAB.",
+      "Explica la conducta humana desde la evolución: cooperación, estatus y relaciones entre hombres y mujeres.",
+      "Defiende la libertad individual, la privacidad y la descentralización del poder."
+    ],
+    "socials": [
+      ["YouTube", "https://www.youtube.com/@polilladedarwin"], ["Instagram", "https://www.instagram.com/polilladedarwin"],
+      ["TikTok", "https://www.tiktok.com/@polilladedarwin"], ["X", "https://x.com/polilladedarwin"],
+      ["LinkedIn", "https://www.linkedin.com/in/aleix-canamasas-font-b9b039157"]
+    ]
+  },
+  {
+    "id": "david", "name": "David Vila", "role": "Actor y youtuber", "alias": "Viladixit",
+    "photo": "/img/equipo/david.jpg",
+    "bio": [
+      "Actor reconvertido en creador: en 2020 abrió Viladixit, hoy con más de 200.000 suscriptores.",
+      "Pasó del humor y la parodia a la crítica social, sin corrección política.",
+      "En SOMA cuestiona argumentos y busca contradicciones, vengan de donde vengan."
+    ],
+    "socials": [
+      ["YouTube", "https://www.youtube.com/@viladixit8395"], ["Instagram", "https://www.instagram.com/viladixit"],
+      ["TikTok", "https://www.tiktok.com/@viladixit"], ["X", "https://x.com/viladixit"]
+    ]
+  },
+  {
+    "id": "carlos", "name": "Carlos Argaber", "role": "Antropólogo social", "alias": "@carlosargaber",
+    "photo": "/img/equipo/carlos.jpg",
+    "bio": [
+      "Antropólogo social con experiencia en educación social en barrios vulnerables de Barcelona.",
+      "Divulga sobre las relaciones entre hombres y mujeres y la nueva revolución sexual.",
+      "En SOMA aporta contexto, matices y puntos de encuentro."
+    ],
+    "socials": [
+      ["YouTube", "https://www.youtube.com/@carlosargaber"], ["Instagram", "https://www.instagram.com/carlosargaber"],
+      ["TikTok", "https://www.tiktok.com/@carlosargaber"], ["X", "https://x.com/carlosargaber"]
+    ]
+  }
+]

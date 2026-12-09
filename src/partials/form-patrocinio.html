@@ -1,0 +1,65 @@
+<form class="form" id="solicitud" data-table="patrocinios" novalidate>
+  <div class="field">
+    <label for="p-nombre">Nombre y apellidos</label>
+    <input id="p-nombre" type="text" name="nombre" autocomplete="name" required minlength="2" maxlength="120" data-msg="Indica tu nombre y apellidos.">
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="p-empresa">Empresa o marca</label>
+    <input id="p-empresa" type="text" name="empresa" autocomplete="organization" required minlength="2" maxlength="120" data-msg="Indica la empresa o marca.">
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="p-email">Correo electrónico profesional</label>
+    <input id="p-email" type="email" name="email" autocomplete="email" inputmode="email" required maxlength="160" data-msg="Revisa el correo: parece incompleto.">
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="p-web">Página web <span class="optional">(opcional)</span></label>
+    <input id="p-web" type="text" name="web" autocomplete="url" inputmode="url" maxlength="200" placeholder="tumarca.com" data-type="url" data-msg="Revisa la dirección web (por ejemplo, tumarca.com).">
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="p-modalidad">Modalidad de patrocinio</label>
+    <select id="p-modalidad" name="modalidad" required data-msg="Elige una modalidad de patrocinio.">
+      <option value="">Selecciona una opción</option>{% offer_options %}
+    </select>
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="p-objetivo">Objetivo principal de la campaña</label>
+    <select id="p-objetivo" name="objetivo" required data-msg="Elige el objetivo principal.">
+      <option value="">Selecciona una opción</option>
+      <option>Visibilidad de marca</option><option>Tráfico a la web</option><option>Ventas</option><option>Otro</option>
+    </select>
+    <p class="field-error"></p>
+  </div>
+  <div class="field full">
+    <label for="p-presupuesto">Presupuesto aproximado <span class="optional">(opcional)</span></label>
+    <input id="p-presupuesto" type="text" name="presupuesto" maxlength="80" placeholder="Cifra orientativa o rango">
+  </div>
+  <div class="field full">
+    <label for="p-mensaje">Mensaje o propuesta</label>
+    <textarea id="p-mensaje" name="mensaje" rows="5" required minlength="10" maxlength="3000" data-msg="Cuéntanos un poco más sobre tu propuesta (mínimo 10 caracteres)."></textarea>
+    <p class="field-error"></p>
+  </div>
+{% include form-final %}
+{% include form-privacidad %}
+  <div class="field full">
+    <label class="check"><input type="checkbox" name="privacidad" required data-msg="Necesitamos tu consentimiento para poder responderte.">
+      <span>He leído la información sobre protección de datos y acepto que SOMA trate mis datos para responder a esta solicitud.</span></label>
+    <p class="field-error"></p>
+  </div>
+  <div class="field full">
+    <label class="check"><input type="checkbox" name="novedades">
+      <span>Quiero recibir ocasionalmente novedades y oportunidades de patrocinio de SOMA. <span class="optional">(Opcional)</span></span></label>
+  </div>
+  <button type="submit" class="btn btn-gold">Enviar solicitud</button>
+  <p class="form-status" role="status" aria-live="polite"></p>
+</form>
+<div class="form-done" hidden tabindex="-1">
+  <span class="done-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+  <h3>Solicitud recibida</h3>
+  <p>Gracias por tu interés en SOMA. Revisaremos tu propuesta y te responderemos al correo que nos has indicado lo antes posible.</p>
+  <button type="button" class="btn btn-line" data-again>Enviar otra solicitud</button>
+</div>

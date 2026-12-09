@@ -1,0 +1,118 @@
+---
+title: SOMA — Una dosis de realidad en un mundo feliz
+description: SOMA: debates sin filtros entre posturas opuestas. Uno contra cinco, cara a cara y entrevistas. Mira los episodios, participa o apóyanos.
+priority: 1.0
+---
+<section id="inicio" class="wrap hero">
+  <div class="hero-text">
+    <h1>Una dosis de realidad en un <em>mundo feliz.</em></h1>
+    <ul class="b-ticks">
+      <li><strong>Ideas opuestas</strong>, cara a cara</li>
+      <li><strong>Sin filtros</strong> ni censura</li>
+      <li><strong>{{ site.stats.views_year }}</strong> de visualizaciones en su primer año</li>
+    </ul>
+    <div class="actions">
+      <a class="btn btn-gold" href="/episodios/">Ver episodios</a>
+      <a class="btn btn-line" href="/participa/">Participa</a>
+    </div>
+  </div>
+  <div class="hero-media">
+    <p class="b-label">Último debate</p>
+    <div class="hero-photo">
+      <div class="player" id="latest-player" data-id="{% latest_id %}">
+        <button type="button" class="player-btn" aria-label="Reproducir el último debate de SOMA">
+          <img class="player-poster" src="{% latest_poster %}" alt="" width="1280" height="720">
+          <span class="player-play" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+        </button>
+      </div>
+    </div>
+    <div class="hero-media-foot">
+      <p class="latest-title" id="latest-title">{% latest_title %}</p>
+      <a class="btn btn-line" href="https://www.youtube.com/@somaprograma?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-label="SOMA en cifras">
+  {% stats %}
+  <p class="wrap b-note" id="updated"></p>
+</section>
+
+<section id="formatos" class="wrap section b-section">
+  <div class="b-head">
+    <h2 class="h2">Tres formatos, una mesa</h2>
+    <p class="b-small">Pulsa para ver cómo funciona cada uno</p>
+  </div>
+  {% include formatos %}
+</section>
+
+<section id="ultimos" class="band">
+  <div class="wrap section b-section">
+    <div class="b-head">
+      <h2 class="h2">Últimos programas</h2>
+      <a class="b-link" href="/episodios/">Todo el archivo <span aria-hidden="true">→</span></a>
+    </div>
+    {% episodes_latest 3 %}
+  </div>
+</section>
+
+<section id="mas-vistos" class="wrap section b-section">
+  <div class="b-head">
+    <h2 class="h2">Los más vistos</h2>
+    <a class="b-link" href="/episodios/?orden=views">Ver ranking <span aria-hidden="true">→</span></a>
+  </div>
+  {% episodes_top 3 %}
+</section>
+
+<section id="participa" class="band">
+  <div class="wrap section cta-split">
+    <div class="b-head-col cta-text">
+      <p class="b-label">Siéntate en la mesa</p>
+      <h2 class="h2">¿Te atreves a ser <em class="gold">uno de los cinco</em>?</h2>
+      <p class="lead b-narrow">Buscamos invitados con <strong>convicciones firmes</strong> y ganas de defenderlas cara a cara. También puedes proponernos temas e invitados.</p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-gold" href="/participa/">Quiero participar</a>
+      <a class="btn btn-line" href="/participa/#formulario">Proponer un tema</a>
+    </div>
+  </div>
+</section>
+
+<section id="equipo" class="wrap section b-section">
+  <div class="b-head b-head-col">
+    <h2 class="h2">Quiénes somos</h2>
+    <ul class="b-pills">
+      <li><strong>Julio 2025</strong> nace SOMA</li>
+      <li><strong>3 amigos</strong> biología, interpretación y antropología</li>
+      <li><strong>1 estudio propio</strong> para enfrentar ideas</li>
+    </ul>
+  </div>
+  {% team_cards %}
+</section>
+
+<section id="apoya" class="band">
+  <div class="wrap section b-section">
+    <div class="b-head">
+      <div class="b-head-col">
+        <h2 class="h2">SOMA lo hace su audiencia</h2>
+        <p class="lead b-narrow">Somos <strong>independientes</strong>. Tu apoyo paga el estudio, los invitados y la edición.</p>
+      </div>
+      <a class="b-link" href="/apoya/">Todas las formas de apoyar <span aria-hidden="true">→</span></a>
+    </div>
+    {% support activas %}
+  </div>
+</section>
+
+<section id="patrocinio" class="wrap section b-section">
+  <div class="b-head b-head-col">
+    <h2 class="h2">Anúnciate en SOMA</h2>
+    <p class="lead b-narrow"><strong>Una audiencia joven e hispanohablante</strong> que ve los debates enteros.</p>
+  </div>
+  {% why %}
+  <div class="actions"><a class="btn btn-gold" href="/patrocinio/">Ver formas de colaborar</a><a class="btn btn-line" href="/prensa/">Kit de prensa</a></div>
+</section>
+
+{% include newsletter %}
+
+{% include formatos-fichas %}
+{% team_dialogs %}

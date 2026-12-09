@@ -1,65 +1,50 @@
-# SOMA — Web
+# Web de SOMA · somaprograma.com
 
-Web estática (HTML + CSS + JS, sin dependencias) de **SOMA — Una dosis de realidad en un mundo feliz**.
+Web estática generada con Python (sin dependencias) y publicada en GitHub Pages.
 
+## Cómo está organizada
+
+| Carpeta / archivo | Qué contiene | ¿Quién lo edita? |
+|---|---|---|
+| `site.json` | Nombre, menú, redes, cifras de la portada, Supabase | A mano |
+| `content/equipo.json` | Presentadores: bio, foto, redes | A mano |
+| `content/apoyo.json` | Vías de apoyo (Patreon, miembros, tienda…) y su estado | A mano |
+| `content/patrocinio.json` | Cifras para marcas, modalidades y logos de patrocinadores | A mano |
+| `content/episodios-extra.json` | Vídeos antiguos que quieras forzar en el archivo | A mano |
+| `data/episodios.json`, `data/youtube.json`, `img/ep/` | Archivo de vídeos, cifras y miniaturas | Automático (cada día) |
+| `src/pages/*.html` | Una página por archivo | A mano |
+| `src/partials/*.html` | Piezas comunes (formularios, formatos, titular legal) | A mano |
+| `src/layout.html` | Cabecera, pie y metadatos comunes | A mano |
+| `styles.css`, `b.css`, `site.css`, `app.js`, `fonts/` | Diseño e interacción | A mano |
+| `supabase/*.sql` | Base de datos de los formularios | A mano (SQL Editor) |
+| `build.py` | Genera `_site/` | — |
+| `scripts/youtube.py` | Actualiza los datos de YouTube | Automático |
+
+### Cambios habituales
+- **Activar una vía de apoyo** (p. ej. miembros del canal): en `content/apoyo.json` pon su `url` y cambia `status` a `activo`.
+- **Añadir un patrocinador**: en `content/patrocinio.json`, dentro de `sponsors`, añade `{"name": "...", "url": "...", "logo": "/img/sponsors/marca.png", "line": "..."}` y sube el logo a `img/sponsors/`.
+- **Cambiar cifras de la portada**: `site.json` → `stats`.
+- **Página nueva**: crea `src/pages/nombre.html` con su cabecera `---` (title, description) y aparecerá en `/nombre/`.
+
+### Probar en tu ordenador
 ```
-index.html              Página principal
-privacidad/index.html   Aviso legal y privacidad
-styles.css, b.css       Estilos
-app.js                  Datos de YouTube, fichas, formulario
-data/youtube.json       Cifras del canal (se regenera solo cada día)
-scripts/update-youtube.mjs   Script que consulta la API de YouTube
-.github/workflows/      Publicación automática y actualización diaria
+python scripts/youtube.py     # opcional: refresca episodios
+python build.py               # genera _site/
+python -m http.server -d _site 8000   # abre http://localhost:8000
 ```
 
-## Probar en local
+## Automatizaciones (GitHub Actions)
+- **Publicar web**: en cada cambio en `main` genera la web, comprueba enlaces y publica.
+- **Datos de YouTube**: cada día a las 05:17 UTC. Con el secreto `YOUTUBE_API_KEY` trae el archivo completo; sin él, los ~30 últimos vídeos.
+- **Mantener Supabase activo**: visita cada hora para que el proyecto gratuito no se pause.
+- **Dependabot**: propone actualizar las acciones cada mes.
 
-```bash
-python3 -m http.server 8000   # y abre http://localhost:8000
-```
+## Formularios
+Patrocinio → tabla `patrocinios`; Participa y Contacto → tabla `mensajes` (Supabase, UE).
+Cada envío manda un aviso a equipoprogramasoma@gmail.com desde avisos@somaprograma.com (Resend).
+La web solo puede **añadir** filas; para leerlas: Supabase → Table Editor. Ver `supabase/README.md`.
 
-## 1. Publicar en GitHub Pages
-
-1. Sube este proyecto a un repositorio de GitHub (rama `main`).
-2. En el repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Cada `push` a `main` publica la web (workflow *Publicar web*).
-
-### Dominio propio (p. ej. `somaprograma.com`)
-
-1. Crea un archivo `CNAME` en la raíz con solo el dominio: `somaprograma.com`.
-2. En tu proveedor de dominio añade los registros DNS:
-   - `A` para `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - `CNAME` para `www` → `TU_USUARIO.github.io`
-3. En **Settings → Pages** escribe el dominio y activa **Enforce HTTPS**.
-
-## 2. Formulario de patrocinio (Supabase)
-
-Las solicitudes se guardan en el proyecto de Supabase **soma-web**, tabla `patrocinios`.
-
-- **Ver solicitudes:** Supabase → *Table Editor* → `patrocinios`.
-- La web usa la clave pública (*publishable*), que está en `app.js`. La tabla solo
-  permite **añadir** filas desde la web; leerlas requiere entrar en Supabase.
-- El workflow *Mantener Supabase activo* llama cada hora a la función `ping()`
-  para que el proyecto gratuito no se pause.
-- Nunca pongas la clave secreta (`sb_secret_...`) en la web ni en el repositorio.
-
-## 3. Datos de YouTube automáticos
-
-Cada día el workflow *Datos de YouTube* actualiza `data/youtube.json`
-(suscriptores, visualizaciones de los vídeos destacados y el último debate de más
-de 3 minutos, que se reproduce en la portada) y vuelve a publicar la web.
-
-1. En console.cloud.google.com crea un proyecto → **APIs y servicios → Biblioteca →
-   YouTube Data API v3 → Habilitar**.
-2. **Credenciales → Crear credenciales → Clave de API**. Restríngela a *YouTube Data API v3*.
-3. En GitHub: **Settings → Secrets and variables → Actions → New repository secret**
-   con nombre `YOUTUBE_API_KEY` y la clave como valor.
-4. **Actions → Datos de YouTube → Run workflow** para lanzarlo la primera vez.
-
-Para destacar otro vídeo en "Los más vistos", copia un bloque `<a class="ep">` en
-`index.html`, cambia el ID y añade la miniatura en `img/ep/ID.jpg`
-(`https://i.ytimg.com/vi/ID/maxresdefault.jpg`). El script detecta solo los `data-views`.
-
-## 4. Aviso legal
-
-Completa en `privacidad/index.html` los datos del titular: `[NOMBRE DEL TITULAR]`, `[NIF]` y `[DIRECCIÓN]`.
+## Seguridad y privacidad
+Sin cookies, sin analítica, sin recursos de terceros (fuentes y miniaturas propias), CSP estricta,
+acciones de GitHub fijadas por hash. Avisos de vulnerabilidades: `/.well-known/security.txt`.
+Nunca subas claves secretas: el repositorio es público.

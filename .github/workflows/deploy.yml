@@ -1,4 +1,5 @@
 name: Publicar web
+# Genera la web con build.py y la publica en GitHub Pages.
 on:
   push:
     branches: [main]
@@ -16,36 +17,28 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
       - id: pages
-        uses: actions/configure-pages@v5
-      - name: Preparar archivos públicos
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Generar la web
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
-        run: |
-          BASE_URL="https://${BASE_URL#http*://}"   # siempre https
-          mkdir _site
-          cp -r index.html 404.html *.css *.js img data privacidad robots.txt _site/
-          [ -f CNAME ] && cp CNAME _site/ || true
-          # Rutas absolutas (vista previa en redes, canonical, logo) con la dirección real
-          sed -i -e "s#content=\"/#content=\"$BASE_URL/#g" -e "s#href=\"/\"#href=\"$BASE_URL/\"#" \
-                 -e "s#\"url\":\"/\"#\"url\":\"$BASE_URL/\"#" -e "s#\"logo\":\"/#\"logo\":\"$BASE_URL/#" _site/index.html
-          # Versión en CSS/JS para que los navegadores no usen copias antiguas tras publicar
-          V=${GITHUB_SHA::8}
-          sed -i -E "s#(href|src)=\"(\.\./)?(styles\.css|b\.css|app\.js)\"#\1=\"\2\3?v=$V\"#g" _site/index.html _site/privacidad/index.html
-          # Si la web vive en una subcarpeta (usuario.github.io/repo), la 404 usa esa ruta
-          BASE_PATH=$(echo "$BASE_URL" | sed -E 's#https?://[^/]+##')
-          sed -i -e "s#\"/img/#\"$BASE_PATH/img/#g" -e "s#\"/styles.css#\"$BASE_PATH/styles.css#" -e "s#href=\"/\"#href=\"$BASE_PATH/\"#" _site/404.html
-          printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$BASE_URL" > _site/robots.txt
-          printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>%s/</loc><lastmod>%s</lastmod></url>\n</urlset>\n' "$BASE_URL" "$(date -u +%F)" > _site/sitemap.xml
-      - uses: actions/upload-pages-artifact@v4
+        run: python build.py
+      - name: Comprobar enlaces internos
+        run: python scripts/check_links.py
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

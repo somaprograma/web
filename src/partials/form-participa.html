@@ -1,0 +1,61 @@
+<form class="form" id="formulario" data-table="mensajes" novalidate>
+  <input type="hidden" name="tipo" value="participa">
+  <div class="field full">
+    <label for="pa-motivo">¿Cómo quieres participar?</label>
+    <select id="pa-motivo" name="motivo" required data-msg="Elige cómo quieres participar.">
+      <option value="">Selecciona una opción</option>
+      <option>Quiero ser el invitado (1 contra 5)</option>
+      <option>Quiero ser uno de los 5</option>
+      <option>Quiero un cara a cara</option>
+      <option>Propongo un tema o un invitado</option>
+    </select>
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="pa-nombre">Nombre</label>
+    <input id="pa-nombre" type="text" name="nombre" autocomplete="name" required minlength="2" maxlength="120" data-msg="Indica tu nombre.">
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="pa-email">Correo electrónico</label>
+    <input id="pa-email" type="email" name="email" autocomplete="email" inputmode="email" required maxlength="160" data-msg="Revisa el correo: parece incompleto.">
+    <p class="field-error"></p>
+  </div>
+  <div class="field">
+    <label for="pa-postura">Tu postura o el tema</label>
+    <input id="pa-postura" type="text" name="datos.postura" maxlength="160" placeholder="Ej.: liberal, feminista, vegano, ateo…">
+  </div>
+  <div class="field">
+    <label for="pa-lugar">Dónde vives <span class="optional">(ciudad y país)</span></label>
+    <input id="pa-lugar" type="text" name="datos.lugar" maxlength="120" autocomplete="address-level2">
+  </div>
+  <div class="field full">
+    <label for="pa-redes">Redes o web donde conocerte <span class="optional">(opcional)</span></label>
+    <input id="pa-redes" type="text" name="datos.redes" maxlength="200" placeholder="@usuario o enlace">
+  </div>
+  <div class="field full">
+    <label for="pa-mensaje">Cuéntanos por qué encajas</label>
+    <textarea id="pa-mensaje" name="mensaje" rows="5" required minlength="10" maxlength="3000" data-msg="Cuéntanos un poco más (mínimo 10 caracteres)."></textarea>
+    <p class="field-error"></p>
+  </div>
+{% include form-final %}
+{% include form-privacidad %}
+  <div class="field full">
+    <label class="check"><input type="checkbox" name="mayor_edad" required data-msg="Para participar en el programa tienes que ser mayor de edad.">
+      <span>Soy mayor de 18 años.</span></label>
+    <p class="field-error"></p>
+  </div>
+  <div class="field full">
+    <label class="check"><input type="checkbox" name="privacidad" required data-msg="Necesitamos tu consentimiento para poder responderte.">
+      <span>He leído la información sobre protección de datos y acepto que SOMA trate mis datos para valorar mi participación.</span></label>
+    <p class="field-error"></p>
+  </div>
+  <button type="submit" class="btn btn-gold">Enviar</button>
+  <p class="form-status" role="status" aria-live="polite"></p>
+</form>
+<div class="form-done" hidden tabindex="-1">
+  <span class="done-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+  <h3>¡Recibido!</h3>
+  <p>Gracias. Leemos todas las propuestas. Si encajas en un próximo programa, te escribiremos al correo que nos has dado.</p>
+  <button type="button" class="btn btn-line" data-again>Enviar otra propuesta</button>
+</div>

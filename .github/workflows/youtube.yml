@@ -1,4 +1,6 @@
 name: Datos de YouTube
+# Cada día actualiza el archivo de episodios, las cifras y las miniaturas.
+# Con el secreto YOUTUBE_API_KEY usa la API oficial (archivo completo); sin él, la página pública.
 on:
   schedule:
     - cron: '17 5 * * *'   # cada día a las 05:17 UTC
@@ -8,19 +10,20 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          node-version: 20
-      - run: node scripts/update-youtube.mjs
+          python-version: '3.12'
+      - run: python scripts/youtube.py
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Guardar cambios
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/youtube.json
+          git add data/ img/ep/
           if ! git diff --cached --quiet; then
             git commit -m "Actualiza datos de YouTube"
             git push

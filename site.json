@@ -1,0 +1,32 @@
+{
+  "name": "SOMA",
+  "tagline": "Una dosis de realidad en un mundo feliz.",
+  "url": "https://somaprograma.com",
+  "email": "equipoprogramasoma@gmail.com",
+  "founded": "2025-07",
+  "youtube_handle": "somaprograma",
+  "youtube_channel_id": "UCMQn0gI7CKJzFnX-QerHeyw",
+  "supabase_url": "https://wwuraukfiljyeuslesky.supabase.co",
+  "supabase_key": "sb_publishable_SZeQQURUCEq1MMIDZheNJg_YTOcNGaw",
+  "newsletter_action": "https://somaprograma.substack.com/subscribe",
+  "socials": [
+    {"name": "YouTube", "url": "https://www.youtube.com/@somaprograma"},
+    {"name": "Instagram", "url": "https://www.instagram.com/somaprograma"},
+    {"name": "Patreon", "url": "https://www.patreon.com/somaprograma"},
+    {"name": "Substack", "url": "https://somaprograma.substack.com"}
+  ],
+  "nav": [
+    {"label": "Episodios", "href": "/episodios/"},
+    {"label": "Quiénes somos", "href": "/equipo/"},
+    {"label": "Participa", "href": "/participa/"},
+    {"label": "Apóyanos", "href": "/apoya/"},
+    {"label": "Patrocinio", "href": "/patrocinio/"}
+  ],
+  "stats": {
+    "views_year": "3,7 M",
+    "attention": "20 min",
+    "subscribers": 14308,
+    "monthly_viewers": "158 K",
+    "stats_date": "9 de noviembre de 2026"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "why": [
+    ["20 min", "de <strong>atención media</strong> en cada debate"],
+    ["84 %", "de la audiencia tiene <strong>entre 18 y 44 años</strong>"],
+    ["64 %", "nos ve desde <strong>Latinoamérica</strong> y otros países"],
+    ["+2,9 M", "visualizaciones en <strong>14 programas</strong>*"]
+  ],
+  "offers": [
+    {"name": "Mención", "line": "Presentada por los conductores · Enlace en la descripción", "featured": false, "cta": "Solicitar propuesta"},
+    {"name": "Segmento patrocinado", "line": "Espacio propio en el programa · Intervención personalizada", "featured": false, "cta": "Solicitar propuesta"},
+    {"name": "Episodio patrocinado", "line": "Patrocinador principal · Presencia visual · Exclusividad sectorial", "featured": true, "cta": "Solicitar propuesta"},
+    {"name": "Colaboraciones a medida", "line": "Varios episodios · Shorts y redes · Formatos especiales", "featured": false, "cta": "Hablemos"}
+  ],
+  "sponsors": [],
+  "note": "* Datos a 9 de noviembre de 2026, incluidos clips y shorts. No son espectadores únicos. La publicidad se identifica siempre como tal y no condiciona la línea editorial."
+}

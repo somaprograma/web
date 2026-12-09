@@ -20,7 +20,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
       - id: pages
@@ -44,7 +44,7 @@ jobs:
           sed -i -e "s#\"/img/#\"$BASE_PATH/img/#g" -e "s#\"/styles.css#\"$BASE_PATH/styles.css#" -e "s#href=\"/\"#href=\"$BASE_PATH/\"#" _site/404.html
           printf 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' "$BASE_URL" > _site/robots.txt
           printf '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>%s/</loc><lastmod>%s</lastmod></url>\n</urlset>\n' "$BASE_URL" "$(date -u +%F)" > _site/sitemap.xml
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
       - id: deployment

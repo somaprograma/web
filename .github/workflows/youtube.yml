@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/ img/ep/
+          git add data/ img/ep/ img/ep-hd/
           if ! git diff --cached --quiet; then
             git commit -m "Actualiza datos de YouTube"
             git push

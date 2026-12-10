@@ -56,9 +56,19 @@ TEMAS = load("content/temas.json", [])
 INVITADOS = load("content/invitados.json", [])
 AGENDA = load("content/agenda.json", [])
 PODCAST = load("data/podcast.json", {})
+CORRECCIONES = [(re.compile(a), b) for a, b in load("content/correcciones.json", {}).get("reglas", [])]
+
+
+def corregir(text):
+    for pat, rep in CORRECCIONES:
+        text = pat.sub(rep, text)
+    return text
+
+
 VIDEO_DATA = {}
 for _p in sorted((ROOT / "data" / "videos").glob("*.json")):
     _d = json.loads(_p.read_text(encoding="utf-8"))
+    _d["transcript"] = [[_s, corregir(_t)] for _s, _t in _d.get("transcript", [])]
     VIDEO_DATA[_d["id"]] = _d
 
 
@@ -111,6 +121,10 @@ def duracion(secs):
 def thumb(ep_id):
     local = ROOT / "img" / "ep" / f"{ep_id}.jpg"
     return f"/img/ep/{ep_id}.jpg" if local.exists() else "/img/mesa3.jpg"
+
+
+def thumb_hd(ep_id):
+    return f"/img/ep-hd/{ep_id}.jpg" if (ROOT / "img" / "ep-hd" / f"{ep_id}.jpg").exists() else thumb(ep_id)
 
 
 FORMAT_NAMES = {"1v5": "1 contra 5", "1v1": "Cara a cara", "entrevista": "Entrevista", "especial": "Especial"}
@@ -279,6 +293,8 @@ def c_latest_title(_=""):
 
 def c_latest_poster(_=""):
     e = next((e for e in EPISODIOS if e.get("kind") == "programa"), None)
+    if e and (ROOT / "img" / "ep-hd" / f"{e['id']}.jpg").exists():
+        return f"/img/ep-hd/{e['id']}.jpg"
     if e and (ROOT / "img" / "ep" / f"{e['id']}.jpg").exists():
         return f"/img/ep/{e['id']}.jpg"
     return "/img/mesa3.jpg"
@@ -492,7 +508,7 @@ def rich_description(text):
 def player_html(e):
     return (f'<div class="player ep-player" id="reproductor" data-id="{esc(e["id"])}" data-title="{esc(e["title"])}">'
             f'<button type="button" class="player-btn" aria-label="Reproducir: {esc(e["title"])}">'
-            f'<img class="player-poster" src="{thumb(e["id"])}" alt="" width="1280" height="720">'
+            f'<img class="player-poster" src="{thumb_hd(e["id"])}" alt="" width="1280" height="720" fetchpriority="high">'
             f'<span class="player-play" aria-hidden="true">{PLAY_SVG}</span></button></div>')
 
 
@@ -578,7 +594,8 @@ def episode_page(e):
   <div class="ep-layout">
     <div class="ep-main">
       {player_html(e)}
-      <p class="ep-actions"><a class="btn btn-line" href="{yt_url(e['id'])}" target="_blank" rel="noopener">Ver en YouTube</a>{podcast_buttons(e)}
+      <p class="ep-actions"><button type="button" class="btn btn-gold" id="share-ep" data-share-title="{esc(e['title'])}">Compartir</button>
+      <a class="btn btn-line" href="{yt_url(e['id'])}" target="_blank" rel="noopener">Ver en YouTube</a>{podcast_buttons(e)}
       <a class="btn btn-line" href="/participa/">Quiero participar</a></p>
       {tags_html(e)}
       {desc_html}
@@ -611,8 +628,10 @@ def episode_page(e):
     head = f'<script type="application/ld+json">{ld_json}</script>'
     meta = {"title": f"{e['title']} — SOMA", "description": meta_desc,
             "priority": "0.7" if is_prog else "0.4", "og_type": "video.other"}
-    if (ROOT / "img" / "ep" / f"{e['id']}.jpg").exists():
-        meta["image"] = f"/img/ep/{e['id']}.jpg"
+    if (ROOT / "img" / "ep-hd" / f"{e['id']}.jpg").exists():
+        meta["image"], meta["image_w"], meta["image_h"] = f"/img/ep-hd/{e['id']}.jpg", "1280", "720"
+    elif (ROOT / "img" / "ep" / f"{e['id']}.jpg").exists():
+        meta["image"], meta["image_w"], meta["image_h"] = f"/img/ep/{e['id']}.jpg", "320", "180"
     return ep_url(e), meta, body, head
 
 
@@ -891,6 +910,7 @@ def build():
             "canonical": BASE_URL + url, "csp": csp(), "v": versions,
             "robots": meta.get("robots", "index, follow"),
             "og_image": BASE_URL + meta.get("image", "/img/og.jpg"), "og_type": meta.get("og_type", "website"),
+            "og_w": meta.get("image_w", "1200"), "og_h": meta.get("image_h", "630"),
             "nav": nav_html(url), "body_class": meta.get("body_class", "b"), "head_extra": head_extra,
             "title": esc(meta.get("title", SITE["name"]), quote=True) if raw else meta.get("title", SITE["name"]),
             "description": esc(meta.get("description", SITE["tagline"]), quote=True) if raw else meta.get("description", SITE["tagline"]),

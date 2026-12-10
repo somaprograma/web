@@ -1,0 +1,11 @@
+{
+  "_ayuda": "Correcciones de la transcripción automática. Cada par es [lo que escribe YouTube (expresión regular), cómo debe quedar]. Se aplican al generar la web; los archivos de data/videos no se tocan.",
+  "reglas": [
+    ["(?i)\\bonly ?fans\\b", "OnlyFans"],
+    ["\\bOriols\\b", "Orriols"],
+    ["\\bArgaver\\b", "Argaber"],
+    ["\\b[Cc]risper\\b", "CRISPR"],
+    ["\\b[Rr]edpil(l?)(s?)\\b", "red pill\\2"],
+    ["\\bArmesillaConde\\b", "Armesilla Conde"]
+  ]
+}

@@ -211,6 +211,21 @@ def assign_slugs(eps, previous=()):
 
 def download_thumbs(eps):
     THUMBS.mkdir(parents=True, exist_ok=True)
+    # Versión grande (1280×720) de los programas, para la imagen al compartir en redes y WhatsApp
+    hd = THUMBS.parent / "ep-hd"
+    hd.mkdir(parents=True, exist_ok=True)
+    for e in eps:
+        path = hd / f"{e['id']}.jpg"
+        if e.get("kind") != "programa" or path.exists():
+            continue
+        for size in ("maxresdefault", "sddefault", "hqdefault"):
+            try:
+                data = get(f"https://i.ytimg.com/vi/{e['id']}/{size}.jpg")
+                if len(data) > 5000:  # YouTube devuelve una imagen gris diminuta si no existe ese tamaño
+                    path.write_bytes(data)
+                    break
+            except Exception:  # noqa: BLE001
+                continue
     for e in eps:
         path = THUMBS / f"{e['id']}.jpg"
         if path.exists():

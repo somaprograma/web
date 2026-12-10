@@ -260,3 +260,9 @@ mark { background: rgba(227, 199, 126, .28); color: var(--title); border-radius:
 .home-search-form .arch-q { flex: 1 1 auto; }
 .home-search-form .btn { min-height: 60px; padding: 0 30px; }
 @media (max-width: 560px) { .home-search-form { flex-direction: column; } }
+
+/* Compartir un momento */
+.said-moments li { display: flex; align-items: flex-start; gap: 10px; border-top: 1px solid var(--line); }
+.said-moments li a { flex: 1 1 auto; border-top: 0; }
+.share-mini { flex: 0 0 auto; margin-top: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--gold-light); font-size: 13px; font-weight: 600; cursor: pointer; }
+.share-mini:hover, .share-mini:focus-visible { border-color: var(--gold); color: var(--title); }

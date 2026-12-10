@@ -59,6 +59,23 @@
       .catch(function () { /* se quedan las cifras del HTML */ });
   }
 
+  // Compartir: menú nativo en el móvil (WhatsApp, etc.); en ordenador copia el enlace
+  function shareLink(url, title, btn) {
+    var done = function (msg) {
+      if (!btn) return;
+      if (!btn.getAttribute('data-label')) btn.setAttribute('data-label', btn.textContent);
+      btn.textContent = msg;
+      setTimeout(function () { if (btn.textContent === msg) btn.textContent = btn.getAttribute('data-label'); }, 2200);
+    };
+    if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      navigator.share({ title: title, url: url }).catch(function () { /* cancelado */ });
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { done('¡Enlace copiado!'); }, function () { window.prompt('Copia este enlace:', url); });
+    } else {
+      window.prompt('Copia este enlace:', url);
+    }
+  }
+
   // ---------- 3. Reproductor ligero ----------
   // YouTube solo se carga cuando alguien pulsa reproducir (o un minuto concreto): antes no hay ninguna conexión con Google.
   function clockText(sec) {
@@ -84,10 +101,25 @@
     });
   });
   var epPlayer = $('#reproductor');
+  var shareEp = $('#share-ep');
+  var shareAt = 0;
+  var setShare = function (sec) {
+    shareAt = sec || 0;
+    if (!shareEp) return;
+    var label = shareAt ? 'Compartir desde ' + clockText(shareAt) : 'Compartir';
+    shareEp.setAttribute('data-label', label);
+    if (shareEp.textContent !== '¡Enlace copiado!') shareEp.textContent = label;
+  };
+  if (shareEp) shareEp.addEventListener('click', function () {
+    var url = location.origin + location.pathname + (shareAt ? '?t=' + shareAt : '');
+    var title = shareEp.getAttribute('data-share-title') + (shareAt ? ' (desde ' + clockText(shareAt) + ')' : '') + ' — SOMA';
+    shareLink(url, title, shareEp);
+  });
   if (epPlayer) {
     // Enlace a un momento (?t=123): el botón de reproducir empieza ahí
     var t0 = parseInt(new URLSearchParams(location.search).get('t'), 10);
     if (t0 > 0) {
+      setShare(t0);
       var pb = $('.player-btn', epPlayer);
       if (pb) {
         pb.setAttribute('data-start', t0);
@@ -104,6 +136,7 @@
       e.preventDefault();
       var sec = +a.getAttribute('data-seek');
       history.replaceState(null, '', location.pathname + '?t=' + sec);
+      setShare(sec);
       playAt(epPlayer, sec);
       epPlayer.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
@@ -191,13 +224,16 @@
       }
       return out;
     };
-    var highlight = function (el, text, needle) {
+    var highlight = function (el, text, needles) {
       // Resalta sin innerHTML: el texto viene de YouTube y se trata siempre como texto
-      var pos = findAll(norm(text), needle), last = 0;
-      pos.forEach(function (p) {
-        el.appendChild(document.createTextNode(text.slice(last, p)));
-        var m = document.createElement('mark'); m.textContent = text.slice(p, p + needle.length); el.appendChild(m);
-        last = p + needle.length;
+      var nt = norm(text), spans = [], last = 0;
+      needles.forEach(function (nd) { findAll(nt, nd).forEach(function (p) { spans.push([p, p + nd.length]); }); });
+      spans.sort(function (a, b) { return a[0] - b[0]; });
+      spans.forEach(function (sp) {
+        if (sp[0] < last) return;
+        el.appendChild(document.createTextNode(text.slice(last, sp[0])));
+        var m = document.createElement('mark'); m.textContent = text.slice(sp[0], sp[1]); el.appendChild(m);
+        last = sp[1];
       });
       el.appendChild(document.createTextNode(text.slice(last)));
     };
@@ -212,9 +248,11 @@
       loadIndex().then(function (eps) {
         if (lastSaid !== needle) return;
         var groups = [], total = 0;
+        // «only fans» también encuentra «onlyfans» (y al revés no hace falta: sin espacios ya coincide)
+        var needles = needle.indexOf(' ') !== -1 ? [needle, needle.replace(/ /g, '')] : [needle];
         eps.forEach(function (ep) {
           var hits = [];
-          ep.n.forEach(function (txt, i) { if (findAll(txt, needle).length) hits.push(i); });
+          ep.n.forEach(function (txt, i) { if (needles.some(function (nd) { return findAll(txt, nd).length; })) hits.push(i); });
           if (hits.length) { groups.push({ ep: ep, hits: hits }); total += hits.length; }
         });
         groups.sort(function (a, b) { return b.hits.length - a.hits.length || b.ep.d.localeCompare(a.ep.d); });
@@ -234,9 +272,14 @@
               var seg = g.ep.x[i], item = document.createElement('li'), link = document.createElement('a');
               link.href = g.ep.u + '?t=' + seg[0];
               var ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = clockText(seg[0]);
-              var q2 = document.createElement('span'); highlight(q2, seg[1], needle);
+              var q2 = document.createElement('span'); highlight(q2, seg[1], needles);
               link.appendChild(ts); link.appendChild(document.createTextNode(' ')); link.appendChild(q2);
-              item.appendChild(link); ul.appendChild(item);
+              var sh = document.createElement('button'); sh.type = 'button'; sh.className = 'share-mini';
+              sh.textContent = 'Compartir'; sh.setAttribute('aria-label', 'Compartir este momento (' + clockText(seg[0]) + ')');
+              sh.addEventListener('click', function () {
+                shareLink(location.origin + g.ep.u + '?t=' + seg[0], g.ep.t + ' (desde ' + clockText(seg[0]) + ') — SOMA', sh);
+              });
+              item.appendChild(link); item.appendChild(sh); ul.appendChild(item);
             });
           };
           addMoments(0, 3);

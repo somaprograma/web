@@ -129,3 +129,9 @@ body.menu-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Síguenos / Escúchanos */
+.follow { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.follow-group .b-sub { margin: 0 0 16px; }
+.chip-link { display: inline-flex; align-items: center; text-decoration: none; }
+.chip-link:hover, .chip-link:focus-visible { border-color: var(--gold); color: var(--title); }

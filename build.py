@@ -300,8 +300,49 @@ def c_sponsor_note(_=""):
     return esc(PATROCINIO.get("note", ""))
 
 
-def c_footer_socials(_=""):
-    return " · ".join(f'<a href="{esc(s["url"])}" target="_blank" rel="noopener">{esc(s["name"])}</a>' for s in SITE["socials"])
+def socials_in(group):
+    """Redes de site.json de un grupo (redes/podcast/apoyo). Las que no tienen url no se muestran."""
+    return [s for s in SITE["socials"] if s.get("url") and (not group or s.get("group") == group)]
+
+
+def ext_link(s, cls=""):
+    c = f' class="{cls}"' if cls else ""
+    return f'<a{c} href="{esc(s["url"])}" target="_blank" rel="noopener me">{esc(s["name"])}</a>'
+
+
+def c_footer_socials(group=""):
+    return " · ".join(ext_link(s) for s in socials_in(group.strip() or "apoyo"))
+
+
+FOOTER_TITLES = {"redes": "Síguenos", "podcast": "Escúchanos"}
+
+
+def c_footer_col(group):
+    group = group.strip()
+    items = socials_in(group)
+    if not items:
+        return ""
+    return f'<div><p class="footer-h">{FOOTER_TITLES.get(group, group)}</p>' + "".join(ext_link(s) for s in items) + "</div>"
+
+
+def c_follow(_=""):
+    """Bloque de portada: plataformas de podcast y redes sociales."""
+    parts = []
+    for group, title in (("podcast", "Escúchanos en podcast"), ("redes", "Síguenos en redes")):
+        items = socials_in(group)
+        if items:
+            parts.append(f'<div class="follow-group"><h3 class="b-sub">{title}</h3><div class="chips">'
+                         + "".join(ext_link(s, "chip chip-link") for s in items) + "</div></div>")
+    if not parts:
+        return ""
+    return ('<section id="siguenos" class="wrap section b-section" aria-labelledby="siguenos-h">'
+            '<div class="b-head"><h2 id="siguenos-h" class="h2">Escucha y sigue a SOMA</h2>'
+            '<p class="b-small">En audio para el camino y en vídeo corto para el día a día</p></div>'
+            '<div class="follow">' + "".join(parts) + "</div></section>")
+
+
+def c_same_as(_=""):
+    return json.dumps([s["url"] for s in socials_in("")], ensure_ascii=False)
 
 
 def c_year(_=""):
@@ -319,7 +360,8 @@ COMPONENTES = {
     "team_cards": c_team_cards, "team_dialogs": c_team_dialogs, "team_full": c_team_full,
     "support": c_support, "support_free": c_support_free, "why": c_why, "offers": c_offers,
     "offer_options": c_offer_options, "sponsors": c_sponsors, "sponsor_note": c_sponsor_note,
-    "footer_socials": c_footer_socials, "year": c_year, "today": c_today,
+    "footer_socials": c_footer_socials, "footer_col": c_footer_col, "follow": c_follow, "same_as": c_same_as,
+    "year": c_year, "today": c_today,
 }
 
 # ---------- motor de plantillas ----------

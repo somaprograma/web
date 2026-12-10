@@ -10,10 +10,16 @@
   "supabase_key": "sb_publishable_SZeQQURUCEq1MMIDZheNJg_YTOcNGaw",
   "newsletter_action": "https://somaprograma.substack.com/subscribe",
   "socials": [
-    {"name": "YouTube", "url": "https://www.youtube.com/@somaprograma"},
-    {"name": "Instagram", "url": "https://www.instagram.com/somaprograma"},
-    {"name": "Patreon", "url": "https://www.patreon.com/somaprograma"},
-    {"name": "Substack", "url": "https://somaprograma.substack.com"}
+    {"group": "redes", "name": "YouTube", "url": "https://www.youtube.com/@somaprograma"},
+    {"group": "redes", "name": "Instagram", "url": "https://www.instagram.com/somaprograma"},
+    {"group": "redes", "name": "TikTok", "url": ""},
+    {"group": "redes", "name": "X", "url": ""},
+    {"group": "redes", "name": "Facebook", "url": ""},
+    {"group": "podcast", "name": "Spotify", "url": ""},
+    {"group": "podcast", "name": "Apple Podcasts", "url": ""},
+    {"group": "podcast", "name": "iVoox", "url": ""},
+    {"group": "apoyo", "name": "Patreon", "url": "https://www.patreon.com/somaprograma"},
+    {"group": "apoyo", "name": "Substack", "url": "https://somaprograma.substack.com"}
   ],
   "nav": [
     {"label": "Episodios", "href": "/episodios/"},

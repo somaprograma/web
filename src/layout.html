@@ -21,7 +21,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Organization","name":"SOMA","alternateName":"SOMA programa","url":"{{ base_url }}/","logo":"{{ base_url }}/img/emblem.png","email":"{{ site.email }}","description":"Debates sin filtros entre posturas opuestas.","foundingDate":"{{ site.founded }}","sameAs":["https://www.youtube.com/@somaprograma","https://www.instagram.com/somaprograma","https://www.patreon.com/somaprograma","https://somaprograma.substack.com"]}
+{"@context":"https://schema.org","@type":"Organization","name":"SOMA","alternateName":"SOMA programa","url":"{{ base_url }}/","logo":"{{ base_url }}/img/emblem.png","email":"{{ site.email }}","description":"Debates sin filtros entre posturas opuestas.","foundingDate":"{{ site.founded }}","sameAs":{% same_as %}}
 </script>
 <link rel="icon" type="image/png" href="/img/favicon.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -72,6 +72,8 @@
       <div><p class="footer-h">Programa</p><a href="/episodios/">Episodios</a><a href="/equipo/">Quiénes somos</a><a href="/participa/">Participa</a></div>
       <div><p class="footer-h">Colabora</p><a href="/apoya/">Apóyanos</a><a href="/patrocinio/">Patrocinio</a><a href="/prensa/">Prensa</a><a href="/contacto/">Contacto</a></div>
       <div><p class="footer-h">Legal</p><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/accesibilidad/">Accesibilidad</a></div>
+      {% footer_col redes %}
+      {% footer_col podcast %}
     </nav>
   </div>
   <div class="wrap footer-bottom">

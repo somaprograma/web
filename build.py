@@ -55,6 +55,7 @@ EPISODIOS.sort(key=lambda e: (e.get("published") or "0000", e["id"]), reverse=Tr
 TEMAS = load("content/temas.json", [])
 INVITADOS = load("content/invitados.json", [])
 AGENDA = load("content/agenda.json", [])
+PODCAST = load("data/podcast.json", {})
 VIDEO_DATA = {}
 for _p in sorted((ROOT / "data" / "videos").glob("*.json")):
     _d = json.loads(_p.read_text(encoding="utf-8"))
@@ -523,6 +524,13 @@ def related(e, n=3):
     return [by_id[i] for i in picks]
 
 
+def podcast_buttons(e):
+    links = PODCAST.get(e["id"], {})
+    names = (("spotify", "Escuchar en Spotify"), ("apple", "Escuchar en Apple Podcasts"))
+    return "".join(f'\n      <a class="btn btn-line" href="{esc(links[k])}" target="_blank" rel="noopener">{label}</a>'
+                   for k, label in names if links.get(k))
+
+
 def episode_page(e):
     vd = VIDEO_DATA.get(e["id"], {})
     is_prog = e.get("kind") == "programa"
@@ -570,7 +578,7 @@ def episode_page(e):
   <div class="ep-layout">
     <div class="ep-main">
       {player_html(e)}
-      <p class="ep-actions"><a class="btn btn-line" href="{yt_url(e['id'])}" target="_blank" rel="noopener">Ver en YouTube</a>
+      <p class="ep-actions"><a class="btn btn-line" href="{yt_url(e['id'])}" target="_blank" rel="noopener">Ver en YouTube</a>{podcast_buttons(e)}
       <a class="btn btn-line" href="/participa/">Quiero participar</a></p>
       {tags_html(e)}
       {desc_html}

@@ -117,8 +117,8 @@ body.menu-open { overflow: hidden; }
 /* Pie de página */
 .footer .footer-grid { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 32px 56px; padding-block: 48px 24px; }
 .footer-name { font-size: 22px; }
-.footer-cols { display: flex; flex-wrap: wrap; gap: 28px 56px; }
-.footer-cols div { display: flex; flex-direction: column; gap: 8px; min-width: 140px; }
+.footer-cols { display: flex; flex-wrap: wrap; gap: 28px 40px; }
+.footer-cols div { display: flex; flex-direction: column; gap: 8px; min-width: 130px; }
 .footer-cols a { color: var(--soft); text-decoration: none; font-size: 15px; }
 .footer-cols a:hover { color: var(--gold-light); }
 .footer-h { margin: 0 0 4px; font-family: var(--caps); font-size: 12px; letter-spacing: .22em; color: var(--gold); }
@@ -254,3 +254,9 @@ mark { background: rgba(227, 199, 126, .28); color: var(--title); border-radius:
   .dossier-block { break-inside: avoid; padding: 16px; }
   .dossier-page .stat-num { font-size: 34px; }
 }
+
+/* Buscador de la portada */
+.home-search-form { display: flex; gap: 10px; margin: 8px 0 22px; }
+.home-search-form .arch-q { flex: 1 1 auto; }
+.home-search-form .btn { min-height: 60px; padding: 0 30px; }
+@media (max-width: 560px) { .home-search-form { flex-direction: column; } }

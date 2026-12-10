@@ -12,11 +12,11 @@
   "socials": [
     {"group": "redes", "name": "YouTube", "url": "https://www.youtube.com/@somaprograma"},
     {"group": "redes", "name": "Instagram", "url": "https://www.instagram.com/somaprograma"},
-    {"group": "redes", "name": "TikTok", "url": ""},
+    {"group": "redes", "name": "TikTok", "url": "https://www.tiktok.com/@somaprograma"},
     {"group": "redes", "name": "X", "url": ""},
-    {"group": "redes", "name": "Facebook", "url": ""},
-    {"group": "podcast", "name": "Spotify", "url": ""},
-    {"group": "podcast", "name": "Apple Podcasts", "url": ""},
+    {"group": "redes", "name": "Facebook", "url": "https://www.facebook.com/61576223859244"},
+    {"group": "podcast", "name": "Spotify", "url": "https://open.spotify.com/show/4VrEo4lWDJB8bYbLLWa50c"},
+    {"group": "podcast", "name": "Apple Podcasts", "url": "https://podcasts.apple.com/es/podcast/soma/id1834959592"},
     {"group": "podcast", "name": "iVoox", "url": ""},
     {"group": "apoyo", "name": "Patreon", "url": "https://www.patreon.com/somaprograma"},
     {"group": "apoyo", "name": "Substack", "url": "https://somaprograma.substack.com"}

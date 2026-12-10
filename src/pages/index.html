@@ -64,6 +64,22 @@ priority: 1.0
   {% episodes_top 3 %}
 </section>
 
+<section id="buscar" class="band" aria-labelledby="buscar-h">
+  <div class="wrap section b-section home-search">
+    <div class="b-head">
+      <h2 class="h2" id="buscar-h">¿Quién dijo qué?</h2>
+      <p class="b-small">Busca cualquier palabra en {% counts horas %} horas de debate y salta al minuto exacto</p>
+    </div>
+    <form class="home-search-form" action="/episodios/" method="get" role="search">
+      <label class="visually-hidden" for="home-q">Buscar en lo que se ha dicho en SOMA</label>
+      <input class="arch-q" id="home-q" type="search" name="q" placeholder="Ej.: impuestos, Suiza, hipergamia…" required minlength="3" autocomplete="off">
+      <input type="hidden" name="dicho" value="1">
+      <button type="submit" class="btn btn-gold">Buscar</button>
+    </form>
+    {% topics_strip 8 %}
+  </div>
+</section>
+
 <section id="participa" class="band">
   <div class="wrap section cta-split">
     <div class="b-head-col cta-text">

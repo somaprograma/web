@@ -21,6 +21,9 @@ jobs:
       - run: python scripts/youtube.py
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: Enlaces a los episodios del pódcast
+        continue-on-error: true
+        run: python scripts/podcast.py
       - name: Transcripciones de programas nuevos
         continue-on-error: true
         run: |

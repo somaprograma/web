@@ -1,0 +1,3 @@
+# Solo para scripts/archivo.py (transcripciones). Versión fijada con hash por seguridad.
+# Para actualizar: pip download yt-dlp==VERSION --no-deps && pip hash <archivo.whl>
+yt-dlp==2026.12.6 --hash=sha256:68889fa4cd4a5fc89487cd0c53bb7e33ec1ec8213df249604a6a6bb7adde1992

@@ -1,6 +1,7 @@
 // SOMA — interacción de la web (sin librerías ni servicios de terceros).
-// 1. Menú móvil · 2. Datos en vivo de YouTube · 3. Reproductor ligero · 4. Fichas (dialogs)
-// 5. Archivo de episodios (buscador y filtros) · 6. Formularios que guardan en Supabase
+// 1. Menú móvil · 2. Datos en vivo de YouTube · 3. Reproductor ligero y saltos a un momento · 4. Fichas (dialogs)
+// 5. Archivo (buscador, filtros y búsqueda en transcripciones) · 6. Formularios que guardan en Supabase
+// 7. Buscar dentro de un episodio · 8. Votación de temas · 9. Contador de visitas anónimo · 10. Imprimir
 
 (function () {
   'use strict';
@@ -59,19 +60,54 @@
   }
 
   // ---------- 3. Reproductor ligero ----------
-  var lp = $('#latest-player');
-  if (lp) lp.addEventListener('click', function (e) {
-    if (!e.target.closest('.player-btn')) return;
+  // YouTube solo se carga cuando alguien pulsa reproducir (o un minuto concreto): antes no hay ninguna conexión con Google.
+  function clockText(sec) {
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function playAt(player, start) {
     var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(lp.getAttribute('data-id')) + '?autoplay=1&rel=0';
-    f.title = ($('#latest-title') && $('#latest-title').textContent) || 'Último debate de SOMA';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(player.getAttribute('data-id')) +
+      '?autoplay=1&rel=0' + (start ? '&start=' + start : '');
+    f.title = player.getAttribute('data-title') || ($('#latest-title') && $('#latest-title').textContent) || 'Vídeo de SOMA';
     f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.allowFullscreen = true;
-    lp.innerHTML = '';
-    lp.appendChild(f);
+    player.innerHTML = '';
+    player.appendChild(f);
     f.focus();
+  }
+  $all('.player[data-id]').forEach(function (player) {
+    player.addEventListener('click', function (e) {
+      var btn = e.target.closest('.player-btn');
+      if (btn) playAt(player, +(btn.getAttribute('data-start') || 0));
+    });
   });
+  var epPlayer = $('#reproductor');
+  if (epPlayer) {
+    // Enlace a un momento (?t=123): el botón de reproducir empieza ahí
+    var t0 = parseInt(new URLSearchParams(location.search).get('t'), 10);
+    if (t0 > 0) {
+      var pb = $('.player-btn', epPlayer);
+      if (pb) {
+        pb.setAttribute('data-start', t0);
+        pb.setAttribute('aria-label', 'Reproducir desde el minuto ' + clockText(t0));
+        var badge = document.createElement('span');
+        badge.className = 'player-from';
+        badge.textContent = 'Desde ' + clockText(t0);
+        pb.appendChild(badge);
+      }
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-seek]');
+      if (!a) return;
+      e.preventDefault();
+      var sec = +a.getAttribute('data-seek');
+      history.replaceState(null, '', location.pathname + '?t=' + sec);
+      playAt(epPlayer, sec);
+      epPlayer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
 
   // Miniatura rota: se oculta
   $all('.ep-thumb').forEach(function (img) {
@@ -125,18 +161,101 @@
         list.appendChild(li);
       });
       count.textContent = shown + (shown === 1 ? ' vídeo' : ' vídeos');
-      empty.hidden = shown !== 0;
+      empty.hidden = shown !== 0 || !state.q;
+      searchSaid(state.q);
       chips.forEach(function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-filter-format') === state.format ? 'true' : 'false'); });
       var p = new URLSearchParams();
       if (state.q) p.set('q', state.q);
       if (state.format) p.set('formato', state.format);
       if (state.sort === 'views') p.set('orden', 'views');
       if (!state.full) p.set('todo', '1');
+      if (params.get('dicho') === '1' && state.q) p.set('dicho', '1');
       history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
     };
+    // Búsqueda dentro de lo dicho en los programas: el índice (varios MB) solo se descarga al buscar
+    var said = $('#said'), saidList = $('#said-list'), saidCount = $('#said-count');
+    var index = null, loading = null, lastSaid = null;
+    var loadIndex = function () {
+      if (!loading) loading = fetch('/data/busqueda.json').then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
+        d.forEach(function (ep) { ep.n = ep.x.map(function (s) { return norm(s[1]); }); });
+        index = d; return d;
+      });
+      return loading;
+    };
+    var isWordChar = function (c) { return /[a-z0-9ñ]/.test(c || ''); };
+    var findAll = function (hay, needle) {
+      var out = [], i = hay.indexOf(needle);
+      while (i !== -1) {
+        if (!isWordChar(hay.charAt(i - 1))) out.push(i);
+        i = hay.indexOf(needle, i + 1);
+      }
+      return out;
+    };
+    var highlight = function (el, text, needle) {
+      // Resalta sin innerHTML: el texto viene de YouTube y se trata siempre como texto
+      var pos = findAll(norm(text), needle), last = 0;
+      pos.forEach(function (p) {
+        el.appendChild(document.createTextNode(text.slice(last, p)));
+        var m = document.createElement('mark'); m.textContent = text.slice(p, p + needle.length); el.appendChild(m);
+        last = p + needle.length;
+      });
+      el.appendChild(document.createTextNode(text.slice(last)));
+    };
+    var searchSaid = function (raw) {
+      if (!said) return;
+      var needle = norm(raw).replace(/["«»]/g, '').replace(/\s+/g, ' ').trim();
+      if (needle.length < 3) { said.hidden = true; lastSaid = null; return; }
+      if (needle === lastSaid) return;
+      lastSaid = needle;
+      said.hidden = false;
+      if (!index) { saidCount.textContent = 'Buscando en las transcripciones…'; saidList.innerHTML = ''; }
+      loadIndex().then(function (eps) {
+        if (lastSaid !== needle) return;
+        var groups = [], total = 0;
+        eps.forEach(function (ep) {
+          var hits = [];
+          ep.n.forEach(function (txt, i) { if (findAll(txt, needle).length) hits.push(i); });
+          if (hits.length) { groups.push({ ep: ep, hits: hits }); total += hits.length; }
+        });
+        groups.sort(function (a, b) { return b.hits.length - a.hits.length || b.ep.d.localeCompare(a.ep.d); });
+        saidList.innerHTML = '';
+        saidCount.textContent = total
+          ? '«' + raw.trim() + '» aparece ' + total + (total === 1 ? ' vez' : ' veces') + ' en ' + groups.length + (groups.length === 1 ? ' programa' : ' programas') + '.'
+          : 'Nadie lo ha dicho todavía en un programa (o la transcripción automática lo escribió de otra forma).';
+        groups.slice(0, 40).forEach(function (g) {
+          var li = document.createElement('li'); li.className = 'said-ep';
+          var h = document.createElement('h3'); var a = document.createElement('a');
+          a.href = g.ep.u; a.textContent = g.ep.t; h.appendChild(a);
+          var c = document.createElement('span'); c.className = 'said-n'; c.textContent = g.hits.length + (g.hits.length === 1 ? ' momento' : ' momentos');
+          h.appendChild(c); li.appendChild(h);
+          var ul = document.createElement('ul'); ul.className = 'said-moments';
+          var addMoments = function (from, to) {
+            g.hits.slice(from, to).forEach(function (i) {
+              var seg = g.ep.x[i], item = document.createElement('li'), link = document.createElement('a');
+              link.href = g.ep.u + '?t=' + seg[0];
+              var ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = clockText(seg[0]);
+              var q2 = document.createElement('span'); highlight(q2, seg[1], needle);
+              link.appendChild(ts); link.appendChild(document.createTextNode(' ')); link.appendChild(q2);
+              item.appendChild(link); ul.appendChild(item);
+            });
+          };
+          addMoments(0, 3);
+          li.appendChild(ul);
+          if (g.hits.length > 3) {
+            var more = document.createElement('button'); more.type = 'button'; more.className = 'said-more';
+            more.textContent = 'Ver los ' + g.hits.length + ' momentos';
+            more.addEventListener('click', function () { addMoments(3, g.hits.length); more.remove(); });
+            li.appendChild(more);
+          }
+          saidList.appendChild(li);
+        });
+        if (params.get('dicho') === '1') { params.delete('dicho'); said.scrollIntoView({ block: 'start' }); }
+      }).catch(function () { saidCount.textContent = 'No se ha podido cargar la búsqueda en transcripciones. Recarga la página.'; });
+    };
+
     q.value = state.q; sort.value = state.sort; onlyFull.checked = state.full;
     var t;
-    q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { state.q = q.value.trim(); run(); }, 120); });
+    q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { state.q = q.value.trim(); run(); }, 250); });
     sort.addEventListener('change', function () { state.sort = sort.value; run(); });
     onlyFull.addEventListener('change', function () { state.full = onlyFull.checked; run(); });
     chips.forEach(function (c) { c.addEventListener('click', function () { state.format = c.getAttribute('data-filter-format'); if (state.format) { state.full = true; onlyFull.checked = true; } run(); }); });
@@ -247,4 +366,104 @@
       setTimeout(function () { var first = form && $('input:not([type="hidden"]), textarea', form); if (first) first.focus({ preventScroll: true }); }, 450);
     });
   });
+
+  // ---------- 7. Buscar dentro de un episodio ----------
+  var trq = $('#tr-q');
+  if (trq) {
+    var trBody = $('#tr-body'), trDetails = $('#tr-details'), trCount = $('#tr-count');
+    var normQ = function (s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+    var lines = $all('p', trBody).map(function (p) {
+      var text = p.textContent.replace(/^\s*[\d:]+\s*/, '');
+      return { p: p, ts: p.firstElementChild, text: text, n: normQ(text) };
+    });
+    var paint = function (l, needle) {
+      // reescribe el texto (con o sin resaltado) siempre como nodos de texto, nunca como HTML
+      while (l.p.childNodes.length > 1) l.p.removeChild(l.p.lastChild);
+      l.p.appendChild(document.createTextNode(' '));
+      var hits = 0, last = 0, i = needle ? l.n.indexOf(needle) : -1;
+      while (i !== -1) {
+        l.p.appendChild(document.createTextNode(l.text.slice(last, i)));
+        var m = document.createElement('mark'); m.textContent = l.text.slice(i, i + needle.length); l.p.appendChild(m);
+        last = i + needle.length; i = l.n.indexOf(needle, last); hits++;
+      }
+      l.p.appendChild(document.createTextNode(l.text.slice(last)));
+      return hits;
+    };
+    var marked = [];
+    var tt;
+    var trRun = function () {
+      var needle = normQ(trq.value.trim());
+      marked.forEach(function (l) { paint(l, ''); });
+      marked = [];
+      if (needle.length < 2) { trCount.textContent = ''; lines.forEach(function (l) { l.p.hidden = false; }); return; }
+      var hits = 0;
+      lines.forEach(function (l) {
+        var ok = l.n.indexOf(needle) !== -1;
+        l.p.hidden = !ok;
+        if (ok) { hits += paint(l, needle); marked.push(l); }
+      });
+      trDetails.open = true;
+      trCount.textContent = hits ? hits + (hits === 1 ? ' vez' : ' veces') + '. Pulsa una marca de tiempo para ir a ese momento.' : 'No aparece en este episodio.';
+    };
+    trq.addEventListener('input', function () { clearTimeout(tt); tt = setTimeout(trRun, 200); });
+  }
+
+  // ---------- 8. Votación de temas ----------
+  var vote = $('#vote-list');
+  if (vote && SB_URL) {
+    var vList = $('#vote-list'), vStatus = $('#vote-status');
+    var voted = {}; // solo en memoria: no guardamos nada en tu navegador
+    var rpc = function (fn, args) {
+      return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify(args || {})
+      }).then(function (r) { return r.json().then(function (b) { if (!r.ok) throw b; return b; }); });
+    };
+    var draw = function (rows) {
+      vList.innerHTML = '';
+      if (!rows.length) { vStatus.textContent = 'Ahora mismo no hay votación abierta. Vuelve pronto o propón un tema.'; return; }
+      var max = Math.max.apply(null, rows.map(function (r) { return r.votos; }).concat([1]));
+      rows.forEach(function (r) {
+        var li = document.createElement('li'); li.className = 'vote-item';
+        var bar = document.createElement('span'); bar.className = 'vote-bar'; bar.style.width = Math.round(100 * r.votos / max) + '%';
+        var txt = document.createElement('div'); txt.className = 'vote-text';
+        var h = document.createElement('h3'); h.textContent = r.titulo; txt.appendChild(h);
+        if (r.descripcion) { var d = document.createElement('p'); d.textContent = r.descripcion; txt.appendChild(d); }
+        var n = document.createElement('span'); n.className = 'vote-n'; n.textContent = r.votos + (r.votos === 1 ? ' voto' : ' votos');
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (voted[r.id] ? 'btn-line' : 'btn-gold');
+        b.textContent = voted[r.id] ? 'Votado' : 'Votar'; b.disabled = !!voted[r.id];
+        b.setAttribute('aria-label', (voted[r.id] ? 'Ya has votado: ' : 'Votar: ') + r.titulo);
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          rpc('votar', { p_tema: r.id }).then(function (rows2) {
+            voted[r.id] = 1;
+            vStatus.textContent = '¡Gracias! Tu voto cuenta.';
+            draw(rows2);
+          }).catch(function (err) {
+            b.disabled = false;
+            vStatus.textContent = err && /ya has votado/i.test(err.message || '') ? 'Ya has votado este tema hoy.' : 'No se ha podido registrar el voto. Inténtalo más tarde.';
+          });
+        });
+        li.appendChild(bar); li.appendChild(txt); li.appendChild(n); li.appendChild(b); vList.appendChild(li);
+      });
+    };
+    rpc('temas_votacion').then(draw).catch(function () { vStatus.textContent = 'La votación no está disponible ahora mismo.'; });
+  }
+
+  // ---------- 9. Contador de visitas anónimo ----------
+  // Sin cookies, sin guardar nada en tu dispositivo y sin IP: solo suma 1 a la página visitada y a la web de la que venías.
+  // Respeta "No rastrear" (DNT) y Global Privacy Control.
+  if (SB_URL && location.hostname === 'somaprograma.com' && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+    var ref = '';
+    try { var rh = new URL(document.referrer).hostname; if (rh && rh !== location.hostname) ref = rh.replace(/^www\./, ''); } catch (err) { ref = ''; }
+    setTimeout(function () {
+      fetch(SB_URL + '/rest/v1/rpc/contar_visita', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+        body: JSON.stringify({ p_ruta: location.pathname.slice(0, 200), p_origen: ref.slice(0, 100) })
+      }).catch(function () { /* si falla, no pasa nada */ });
+    }, 1500);
+  }
+
+  // ---------- 10. Imprimir (dosier) ----------
+  $all('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
 })();

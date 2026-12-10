@@ -1,0 +1,21 @@
+[
+  {"slug": "eduardo-garzon", "name": "Eduardo Garzón", "role": "Economista y docente", "match": ["Eduardo Garzón", "Garzón"]},
+  {"slug": "santiago-armesilla", "name": "Santiago Armesilla", "role": "Politólogo y economista marxista", "match": ["Armesilla"]},
+  {"slug": "ruben-cientozero", "name": "Rubén CientoZero", "role": "Divulgador", "match": ["CientoZero"]},
+  {"slug": "marta-barrio", "name": "Marta Barrio", "role": "Experta en ciberseguridad", "match": ["Marta Barrio"]},
+  {"slug": "anibal-bueno", "name": "Aníbal Bueno", "role": "Antropólogo y documentalista", "match": ["Aníbal Bueno"]},
+  {"slug": "adrian-villalba", "name": "Adrián Villalba", "role": "Investigador", "match": ["Adrián Villalba"]},
+  {"slug": "jorge-munoz", "name": "Jorge Muñoz", "role": "Divulgador de economía", "match": ["Jorge Muñoz"]},
+  {"slug": "miquel-llorente", "name": "Miquel Llorente", "role": "Primatólogo", "match": ["Miquel Llorente", "Miguel Llorente"]},
+  {"slug": "pablo-malo", "name": "Pablo Malo", "role": "Psiquiatra y autor", "match": ["Pablo Malo"]},
+  {"slug": "andres-carames", "name": "Andrés Caramés", "role": "Filósofo", "match": ["Andrés Caramés", "Caramés"]},
+  {"slug": "ambrosio-garcia-leal", "name": "Ambrosio García Leal", "role": "Biólogo y filósofo de la ciencia", "match": ["García Leal"]},
+  {"slug": "gemma-marfany", "name": "Gemma Marfany", "role": "Catedrática de Genética", "match": ["Gemma Marfany", "Marfany"]},
+  {"slug": "ruben-gisbert", "name": "Rubén Gisbert", "role": "Abogado y analista político", "match": ["Rubén Gisbert", "Ruben Gisbert", "RubenGisbert"]},
+  {"slug": "francisco-lozano", "name": "Francisco Lozano", "role": "Divulgador ambiental", "match": ["Francisco Lozano"]},
+  {"slug": "juan-soto-ivars", "name": "Juan Soto Ivars", "role": "Periodista y escritor", "match": ["Juan Soto Ivars", "JuanSotoIvars"]},
+  {"slug": "daniel-tejedor", "name": "Daniel Tejedor", "role": "Psicólogo y terapeuta de parejas", "match": ["Daniel Tejedor"]},
+  {"slug": "vera-schroeder", "name": "Vera Schroeder", "role": "Culturista", "match": ["Vera Schroeder"]},
+  {"slug": "silvia-orriols", "name": "Sílvia Orriols", "role": "Política", "match": ["Sílvia Orriols", "Silvia Orriols"]},
+  {"slug": "proxy", "name": "Proxy", "role": "Divulgador de mitología", "match": ["Inside_Proxy", "Proxy"]}
+]

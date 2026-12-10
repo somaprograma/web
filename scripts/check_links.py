@@ -14,6 +14,8 @@ for page in SITE.rglob("*.html"):
         target = SITE / url.lstrip("/")
         if url.endswith("/"):
             target = target / "index.html"
+        if url == "/dossier/soma-dossier.pdf":
+            continue  # se genera en GitHub Actions después de build.py (Chrome sin ventana)
         if not target.exists():
             bad.append(f"{page.relative_to(SITE)} → {url}")
     for fid in re.findall(r'href="#([\w-]+)"', text):

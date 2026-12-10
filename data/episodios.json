@@ -1,23 +1,13 @@
 [
  {
   "id": "f-WDw38Ed2s",
-  "title": "La realidad de la prostit+ción que nadie quiere escuchar | Entrevista a una trabajadora sexual",
-  "published": "2026-12-07",
-  "approx": true,
+  "title": "Prostit+ción, feminismo y abolicionismo: una trabajadora sexual responde",
+  "published": "2026-12-06",
   "seconds": 4083,
-  "views": 3700,
+  "views": 3936,
   "kind": "programa",
-  "format": "especial"
- },
- {
-  "id": "IawugKPeuzY",
-  "title": "1 TECNÓCRATA vs. 5 DEMÓCRATAS | Rubén CientoZero: ¿DEBERÍA TODO EL MUNDO TENER DERECHO A VOTAR?",
-  "published": "2026-11-27",
-  "approx": true,
-  "seconds": 7691,
-  "views": 156000,
-  "kind": "programa",
-  "format": "1v5"
+  "format": "especial",
+  "slug": "prostit-cion-feminismo-y-abolicionismo-una-trabajadora-sexual-responde"
  },
  {
   "id": "rej6kLm6p1E",
@@ -27,7 +17,18 @@
   "seconds": 1180,
   "views": 2900,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "garzon-contra-las-cuerdas-al-hablar-de-libertad-economica"
+ },
+ {
+  "id": "IawugKPeuzY",
+  "title": "1 TECNÓCRATA vs. 5 DEMÓCRATAS | Rubén CientoZero: ¿DEBERÍA TODO EL MUNDO TENER DERECHO A VOTAR?",
+  "published": "2026-11-26",
+  "seconds": 7690,
+  "views": 157153,
+  "kind": "programa",
+  "format": "1v5",
+  "slug": "1-tecnocrata-vs-5-democratas-ruben-cientozero-deberia-todo-el-mundo-tener"
  },
  {
   "id": "2i9hE9GvjqI",
@@ -37,7 +38,8 @@
   "seconds": 1479,
   "views": 1000,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "son-los-impuestos-un-robo-eduardo-garzon-debate"
  },
  {
   "id": "zECf7NbehRI",
@@ -47,17 +49,18 @@
   "seconds": 1615,
   "views": 13000,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "liberales-niegan-lo-evidente-eduardo-garzon"
  },
  {
   "id": "WP-bIiH9dy8",
   "title": "1 COMUNISTA vs 5 LIBERALES | Eduardo Garzón: El debate más TENSO sobre Impuestos y Estado",
-  "published": "2026-11-19",
-  "approx": true,
+  "published": "2026-11-15",
   "seconds": 8660,
-  "views": 219000,
+  "views": 219433,
   "kind": "programa",
-  "format": "1v5"
+  "format": "1v5",
+  "slug": "1-comunista-vs-5-liberales-eduardo-garzon-el-debate-mas-tenso-sobre-impuestos-y"
  },
  {
   "id": "t51SVvit1FI",
@@ -67,17 +70,8 @@
   "seconds": 1237,
   "views": 969,
   "kind": "fragmento",
-  "format": ""
- },
- {
-  "id": "qgu1UBi_ceg",
-  "title": "SIN PREJUICIOS: 5 MUJERES RESPONDEN SOBRE SU PROFESIÓN",
-  "published": "2026-11-10",
-  "approx": true,
-  "seconds": 4753,
-  "views": 9900,
-  "kind": "programa",
-  "format": "especial"
+  "format": "",
+  "slug": "terapeuta-afirma-que-las-mujeres-no-buscan-a-los-malotes-y-se-genera-tremendo"
  },
  {
   "id": "olLuPDMngyk",
@@ -87,27 +81,8 @@
   "seconds": 2184,
   "views": 836,
   "kind": "fragmento",
-  "format": ""
- },
- {
-  "id": "hNHoVY_8b_o",
-  "title": "1 pro-intervención vs 1 pro-liberalización | ¿Regular o Liberalizar? La VIVIENDA que divide a España",
-  "published": "2026-11-10",
-  "approx": true,
-  "seconds": 6804,
-  "views": 7200,
-  "kind": "programa",
-  "format": "1v1"
- },
- {
-  "id": "cSNIxpQmqwM",
-  "title": "1 PSICÓLOGO CONTRA 5 RED PILL: \"¿Las mujeres buscan recursos o paz?\"",
-  "published": "2026-11-10",
-  "approx": true,
-  "seconds": 8714,
-  "views": 552000,
-  "kind": "programa",
-  "format": "1v5"
+  "format": "",
+  "slug": "los-culturistas-reciben-mas-hate-que-los-gordos"
  },
  {
   "id": "apMsvTNLsuU",
@@ -117,7 +92,8 @@
   "seconds": 1371,
   "views": 915,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "debe-el-hombre-liderar"
  },
  {
   "id": "WfwmX-_XXzY",
@@ -127,7 +103,8 @@
   "seconds": 1546,
   "views": 1000,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "psicolo-de-parejas-debate-sobre-la-hipergamia-contra-asesor-de-millonarios"
  },
  {
   "id": "Pb-NL11BMY4",
@@ -137,27 +114,38 @@
   "seconds": 1573,
   "views": 1000,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "a-las-mujeres-les-gustan-los-hombres-vulnerables"
  },
  {
-  "id": "R8uEAEO34B4",
-  "title": "Cuerpo perfecto, obesidad y salud: ¿dónde está el límite?",
-  "published": "2026-10-11",
-  "approx": true,
-  "seconds": 7829,
-  "views": 82000,
+  "id": "hNHoVY_8b_o",
+  "title": "1 pro-intervención vs 1 pro-liberalización | ¿Regular o Liberalizar? La VIVIENDA que divide a España",
+  "published": "2026-11-08",
+  "seconds": 6804,
+  "views": 7269,
   "kind": "programa",
-  "format": "especial"
+  "format": "1v1",
+  "slug": "1-pro-intervencion-vs-1-pro-liberalizacion-regular-o-liberalizar-la-vivienda"
  },
  {
-  "id": "41qr_UL5op8",
-  "title": "¿PUEDE ALGUIEN CON SOBRE PESO SER MODELO?",
-  "published": "2026-10-11",
-  "approx": true,
-  "seconds": 2875,
-  "views": 647,
+  "id": "qgu1UBi_ceg",
+  "title": "SIN PREJUICIOS: 5 MUJERES RESPONDEN SOBRE SU PROFESIÓN",
+  "published": "2026-10-26",
+  "seconds": 4752,
+  "views": 9946,
   "kind": "programa",
-  "format": "especial"
+  "format": "especial",
+  "slug": "sin-prejuicios-5-mujeres-responden-sobre-su-profesion"
+ },
+ {
+  "id": "cSNIxpQmqwM",
+  "title": "1 PSICÓLOGO CONTRA 5 RED PILL: \"¿Las mujeres buscan recursos o paz?\"",
+  "published": "2026-10-18",
+  "seconds": 8713,
+  "views": 552950,
+  "kind": "programa",
+  "format": "1v5",
+  "slug": "1-psicologo-contra-5-red-pill-las-mujeres-buscan-recursos-o-paz"
  },
  {
   "id": "2ZwpEwjXj3M",
@@ -167,7 +155,28 @@
   "seconds": 1991,
   "views": 806,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "estar-gorda-es-una-decision"
+ },
+ {
+  "id": "41qr_UL5op8",
+  "title": "¿PUEDE ALGUIEN CON SOBRE PESO SER MODELO?",
+  "published": "2026-10-07",
+  "seconds": 2875,
+  "views": 647,
+  "kind": "programa",
+  "format": "especial",
+  "slug": "puede-alguien-con-sobre-peso-ser-modelo"
+ },
+ {
+  "id": "R8uEAEO34B4",
+  "title": "Cuerpo perfecto, obesidad y salud: ¿dónde está el límite?",
+  "published": "2026-09-20",
+  "seconds": 7829,
+  "views": 82432,
+  "kind": "programa",
+  "format": "especial",
+  "slug": "cuerpo-perfecto-obesidad-y-salud-donde-esta-el-limite"
  },
  {
   "id": "vGLjFq_5kWw",
@@ -177,7 +186,8 @@
   "seconds": 1096,
   "views": 438,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "debemos-regular-la-prostitucion"
  },
  {
   "id": "qk9ZAK_4gFs",
@@ -187,7 +197,8 @@
   "seconds": 1454,
   "views": 1500,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "tener-el-instagram-abierto-es-una-infidelidad"
  },
  {
   "id": "pNo6wiiMXxA",
@@ -197,17 +208,8 @@
   "seconds": 827,
   "views": 5000,
   "kind": "fragmento",
-  "format": ""
- },
- {
-  "id": "QVXP-hnWBYo",
-  "title": "NI LAS CASAS DE MILLONES SE SALVAN: Lo que encontramos en la casa de Willyrex",
-  "published": "2026-09-11",
-  "approx": true,
-  "seconds": 3056,
-  "views": 17000,
-  "kind": "programa",
-  "format": "especial"
+  "format": "",
+  "slug": "yassine-desata-la-polemica-al-decir-esto-de-las-madres-solteras"
  },
  {
   "id": "M66BDSxa844",
@@ -217,7 +219,8 @@
   "seconds": 1172,
   "views": 141000,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "tatuadora-estalla-cuando-yassine-dice-que-las-tatuadas-estan-traumadas"
  },
  {
   "id": "DIgPTOO4Ous",
@@ -227,7 +230,8 @@
   "seconds": 1461,
   "views": 7300,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "5-chicos-se-ordenan-del-mas-al-menos-atractivo-y-3-chicas-los-juzgan"
  },
  {
   "id": "3vIZRYRXwBw",
@@ -237,7 +241,8 @@
   "seconds": 823,
   "views": 672,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "una-prosituta-es-una-mujer-libre"
  },
  {
   "id": "0rpur4_0gJA",
@@ -247,56 +252,267 @@
   "seconds": 1023,
   "views": 2500,
   "kind": "fragmento",
-  "format": ""
+  "format": "",
+  "slug": "el-pasado-de-una-mujer-es-clave-para-que-funcione-la-relacion-by-las-cosas-como"
+ },
+ {
+  "id": "QVXP-hnWBYo",
+  "title": "NI LAS CASAS DE MILLONES SE SALVAN: Lo que encontramos en la casa de Willyrex",
+  "published": "2026-08-23",
+  "seconds": 3056,
+  "views": 17092,
+  "kind": "programa",
+  "format": "especial",
+  "slug": "ni-las-casas-de-millones-se-salvan-lo-que-encontramos-en-la-casa-de-willyrex"
  },
  {
   "id": "uWN5BCX8CMU",
   "title": "#10 ¿Ya se podría crear HUMANOS SINTETICOS? | Dr. Adrián Villalba",
-  "published": "2026-08-12",
-  "approx": true,
+  "published": "2026-08-09",
   "seconds": 4732,
   "views": 537,
   "kind": "programa",
-  "format": "entrevista"
- },
- {
-  "id": "LmP88HSrxs8",
-  "title": "1 MACHISTA vs 5 FEMINISTAS: Las Redes Están Arruinando las Relaciones ‡8",
-  "published": "2026-08-12",
-  "approx": true,
-  "seconds": 7623,
-  "views": 327000,
-  "kind": "programa",
-  "format": "1v5"
+  "format": "entrevista",
+  "slug": "10-ya-se-podria-crear-humanos-sinteticos-dr-adrian-villalba"
  },
  {
   "id": "HFYGA0QmZRc",
   "title": "Una abolicionista vs una defensora del trabajo sexual | El debate más incómodo sobre la prostitución",
-  "published": "2026-08-12",
-  "approx": true,
-  "seconds": 4108,
-  "views": 26000,
+  "published": "2026-07-26",
+  "seconds": 4107,
+  "views": 26649,
   "kind": "programa",
-  "format": "1v1"
+  "format": "1v1",
+  "slug": "una-abolicionista-vs-una-defensora-del-trabajo-sexual-el-debate-mas-incomodo"
+ },
+ {
+  "id": "LmP88HSrxs8",
+  "title": "1 MACHISTA vs 5 FEMINISTAS: Las Redes Están Arruinando las Relaciones ‡8",
+  "published": "2026-07-12",
+  "seconds": 7623,
+  "views": 327412,
+  "kind": "programa",
+  "format": "1v5",
+  "slug": "1-machista-vs-5-feministas-las-redes-estan-arruinando-las-relaciones-8"
  },
  {
   "id": "uCokhuwUxog",
   "title": "Lo que no contó CARLES TAMAYO en el documental | Iván",
-  "published": "2026-07-13",
-  "approx": true,
-  "seconds": 5573,
+  "published": "2026-06-28",
+  "seconds": 5572,
   "views": 862,
   "kind": "programa",
-  "format": "especial"
+  "format": "especial",
+  "slug": "lo-que-no-conto-carles-tamayo-en-el-documental-ivan"
  },
  {
   "id": "9_KV9CT3hfs",
   "title": "#9 Aníbal Bueno: Afganistán, tribus, rituales extremos y culturas que conviven con la muerte",
-  "published": "2026-07-13",
-  "approx": true,
+  "published": "2026-06-21",
   "seconds": 4234,
-  "views": 2800,
+  "views": 2883,
   "kind": "programa",
-  "format": "entrevista"
+  "format": "entrevista",
+  "slug": "9-anibal-bueno-afganistan-tribus-rituales-extremos-y-culturas-que-conviven-con"
+ },
+ {
+  "id": "3b1ph2bnjgw",
+  "title": "#8 Marta Barrio: La verdad sobre la Dark Web, las estafas con IA y el hacking",
+  "seconds": 5290,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2026-06-07",
+  "views": 2535,
+  "slug": "8-marta-barrio-la-verdad-sobre-la-dark-web-las-estafas-con-ia-y-el-hacking"
+ },
+ {
+  "id": "hUEazlE_kw4",
+  "title": "¿El dinero es una ilusión? Inflación, bancos y el poder del Estado | Jorge Muñoz",
+  "seconds": 3971,
+  "kind": "programa",
+  "format": "especial",
+  "published": "2026-05-27",
+  "views": 808,
+  "slug": "el-dinero-es-una-ilusion-inflacion-bancos-y-el-poder-del-estado-jorge-munoz"
+ },
+ {
+  "id": "nuoqayea2zA",
+  "title": "★3 Santiago Armesilla: Marxismo, Iberofonía y el Futuro del Mundo",
+  "seconds": 5979,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2026-05-10",
+  "views": 57444,
+  "slug": "3-santiago-armesilla-marxismo-iberofonia-y-el-futuro-del-mundo"
+ },
+ {
+  "id": "bVz9KoMUSQ4",
+  "title": "1 Marxista VS 5 libertarios | Santiago Armesilla ‡7",
+  "seconds": 7504,
+  "kind": "programa",
+  "format": "1v5",
+  "published": "2026-05-03",
+  "views": 826544,
+  "slug": "1-marxista-vs-5-libertarios-santiago-armesilla-7"
+ },
+ {
+  "id": "rNryk4v4Myo",
+  "title": "#7 ¿Qué deberíamos APRENDER de los BONOBOS?: costumbres, evolución y datos que te van a sorprender.",
+  "seconds": 4024,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2026-04-09",
+  "views": 502,
+  "slug": "7-que-deberiamos-aprender-de-los-bonobos-costumbres-evolucion-y-datos-que-te"
+ },
+ {
+  "id": "LhXCbBqyDZs",
+  "title": "1 Hombre CONSERVADOR vs 5 Mujeres LIBERALES: relaciones modernas, tensión y \"verdades\" incómodas ‡6",
+  "seconds": 8234,
+  "kind": "programa",
+  "format": "1v5",
+  "published": "2026-03-23",
+  "views": 354377,
+  "slug": "1-hombre-conservador-vs-5-mujeres-liberales-relaciones-modernas-tension-y"
+ },
+ {
+  "id": "hgm_R3h7EBw",
+  "title": "1 Hombre vs 1 Feminista | Feminismo, denuncias falsas, identidad ‡5  @JuanSotoIvarsYtb ​",
+  "seconds": 7935,
+  "kind": "programa",
+  "format": "1v1",
+  "published": "2026-03-08",
+  "views": 108010,
+  "slug": "1-hombre-vs-1-feminista-feminismo-denuncias-falsas-identidad-5-juansotoivarsytb"
+ },
+ {
+  "id": "amVwJ48Q3Ms",
+  "title": "#6 PABLO MALO: “La MORAL se convirtió en un ARMA política”",
+  "seconds": 4425,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2026-03-01",
+  "views": 1999,
+  "slug": "6-pablo-malo-la-moral-se-convirtio-en-un-arma-politica"
+ },
+ {
+  "id": "DCPkcz2zHpg",
+  "title": "1 Culturista | Esteroides, OnlyFans y crueldad en redes: la historia real de Vera Schroeder ‡4",
+  "seconds": 4981,
+  "kind": "programa",
+  "format": "especial",
+  "published": "2026-02-15",
+  "views": 46983,
+  "slug": "1-culturista-esteroides-onlyfans-y-crueldad-en-redes-la-historia-real-de-vera"
+ },
+ {
+  "id": "sl3fdcgJ-kc",
+  "title": "★2 ANDRÉS CARAMÉS: \"El ESTADO secuestró tu capacidad de ser VIRTUOSO”",
+  "seconds": 4502,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2026-01-18",
+  "views": 14558,
+  "slug": "2-andres-carames-el-estado-secuestro-tu-capacidad-de-ser-virtuoso"
+ },
+ {
+  "id": "vRhw1RE5scQ",
+  "title": "#4 LA MODIFICACIÓN GENÉTICA ES YA UNA REALIDAD | Dra. Gemma Marfany",
+  "seconds": 5765,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2026-01-04",
+  "views": 2265,
+  "slug": "4-la-modificacion-genetica-es-ya-una-realidad-dra-gemma-marfany"
+ },
+ {
+  "id": "6xvjnQhVLrQ",
+  "title": "Sílvia Orriols | IMMIGRACIÓ i CATALUNYA",
+  "seconds": 3733,
+  "kind": "programa",
+  "format": "especial",
+  "published": "2025-12-21",
+  "views": 49865,
+  "slug": "silvia-orriols-immigracio-i-catalunya"
+ },
+ {
+  "id": "Td71Fdvl2z8",
+  "title": "2 Anti-immigración vs 2 Pro-immigración | Criminalidad, racismo, fronteras ‡3",
+  "seconds": 7175,
+  "kind": "programa",
+  "format": "especial",
+  "published": "2025-12-07",
+  "views": 16114,
+  "slug": "2-anti-immigracion-vs-2-pro-immigracion-criminalidad-racismo-fronteras-3"
+ },
+ {
+  "id": "t6CjxKB7xZU",
+  "title": "#5 ¿PUEDE LA EVOLUCIÓN EXPLICARLO TODO? | Dr. Ambrosio García Leal",
+  "seconds": 7849,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2025-11-16",
+  "views": 1048,
+  "slug": "5-puede-la-evolucion-explicarlo-todo-dr-ambrosio-garcia-leal"
+ },
+ {
+  "id": "clShNzU1ZhI",
+  "title": "#3 LA MITOLOGÍA ESTABLECE EL ORDEN DEL MUNDO | @Inside_Proxy",
+  "seconds": 6152,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2025-11-02",
+  "views": 1482,
+  "slug": "3-la-mitologia-establece-el-orden-del-mundo-inside-proxy"
+ },
+ {
+  "id": "uoyIJTMVOdg",
+  "title": "★1 RUBEN GISBERT: \"EUROPA YA NO TIENE SOLUCIÓN\"",
+  "seconds": 3410,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2025-10-19",
+  "views": 24860,
+  "slug": "1-ruben-gisbert-europa-ya-no-tiene-solucion"
+ },
+ {
+  "id": "-GbmRhGdiUc",
+  "title": "1 Anti-ONLYFANS VS 1 Pro-ONLYFANS | ¿SE PUEDE SER BUENA MADRE HACIENDO OF? ‡2",
+  "seconds": 6107,
+  "kind": "programa",
+  "format": "1v1",
+  "published": "2025-09-14",
+  "views": 42748,
+  "slug": "1-anti-onlyfans-vs-1-pro-onlyfans-se-puede-ser-buena-madre-haciendo-of-2"
+ },
+ {
+  "id": "I5gF-ZFBFu4",
+  "title": "#1 \"ESTÁMOS EN LA SEXTA EXTINCIÓN\" | FRANCISCO LOZANO",
+  "seconds": 6344,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2025-08-31",
+  "views": 622,
+  "slug": "1-estamos-en-la-sexta-extincion-francisco-lozano"
+ },
+ {
+  "id": "rXNq-91r5ZU",
+  "title": "#2 ¿SOMOS LA ÚLTIMA GENERACIÓN?: MORAL, DR0G4S y ANARQUÍA  - Aleix Canamasas  ⁨@polilladedarwin",
+  "seconds": 4163,
+  "kind": "programa",
+  "format": "entrevista",
+  "published": "2025-08-17",
+  "views": 2142,
+  "slug": "2-somos-la-ultima-generacion-moral-dr0g4s-y-anarquia-aleix-canamasas"
+ },
+ {
+  "id": "fkSk_UTQ-QM",
+  "title": "1 NO BINARIA VS 1 MUJER TRANS | Debate colectivo LGBTI, identidad, papel trans  y derechos ‡1",
+  "seconds": 5565,
+  "kind": "programa",
+  "format": "1v1",
+  "published": "2025-07-28",
+  "views": 35205,
+  "slug": "1-no-binaria-vs-1-mujer-trans-debate-colectivo-lgbti-identidad-papel-trans-y"
  }
 ]

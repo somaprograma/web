@@ -1,6 +1,8 @@
 name: Datos de YouTube
 # Cada día actualiza el archivo de episodios, las cifras y las miniaturas.
 # Con el secreto YOUTUBE_API_KEY usa la API oficial (archivo completo); sin él, la página pública.
+# Después intenta descargar la transcripción de los programas nuevos (40 min o más). Si YouTube
+# bloquea las peticiones desde GitHub, no pasa nada: se puede lanzar en local (ver README).
 on:
   schedule:
     - cron: '17 5 * * *'   # cada día a las 05:17 UTC
@@ -10,7 +12,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -19,6 +21,11 @@ jobs:
       - run: python scripts/youtube.py
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: Transcripciones de programas nuevos
+        continue-on-error: true
+        run: |
+          pip install --quiet --require-hashes --no-deps -r scripts/requirements-archivo.txt
+          python scripts/archivo.py --max 5
       - name: Guardar cambios
         run: |
           git config user.name "github-actions[bot]"

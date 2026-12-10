@@ -64,7 +64,7 @@ def classify(title, seconds):
         fmt = "1v5"
     elif re.search(r"\b(?:1|un|una)\s+[^|:]{1,60}?\b(?:vs\.?|contra)\s+(?:1|un|una)\b", t):
         fmt = "1v1"
-    elif re.match(r"\s*#\d+", t):
+    elif re.match(r"\s*[#★]\s*\d+", t):
         fmt = "entrevista"
     else:
         fmt = "especial" if kind == "programa" else ""
@@ -183,6 +183,32 @@ def from_public_page(previous):
     return eps, None, False
 
 
+def slugify(text, max_len=80):
+    """'1 COMUNISTA vs 5 LIBERALES | Eduardo Garzón' -> '1-comunista-vs-5-liberales-eduardo-garzon'."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+    if len(t) > max_len:
+        t = t[:max_len].rsplit("-", 1)[0]
+    return t or "episodio"
+
+
+def assign_slugs(eps, previous=()):
+    """Cada vídeo conserva su dirección (/episodios/<slug>/) aunque cambie el título en YouTube."""
+    old = {e["id"]: e.get("slug") for e in previous if e.get("slug")}
+    used = set()
+    for e in sorted(eps, key=lambda e: (e.get("published") or "9999", e["id"])):
+        slug = e.get("slug") or old.get(e["id"])
+        if not slug or slug in used:
+            base = slugify(e["title"])
+            slug, n = base, 2
+            while slug in used:
+                slug, n = f"{base}-{n}", n + 1
+        e["slug"] = slug
+        used.add(slug)
+    return eps
+
+
 def download_thumbs(eps):
     THUMBS.mkdir(parents=True, exist_ok=True)
     for e in eps:
@@ -211,6 +237,7 @@ def main():
         channel = old_yt.get("channel") or {"subscribers": SITE["stats"]["subscribers"], "views": None, "videos": None}
 
     eps.sort(key=lambda e: (e.get("published") or "", e["id"]), reverse=True)
+    assign_slugs(eps, previous)
     download_thumbs(eps)
     ep_file.write_text(json.dumps(eps, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 

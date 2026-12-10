@@ -8,24 +8,27 @@ priority: 0.2
   <p class="b-label">Legal</p>
   <h1 class="page-title">Política de privacidad</h1>
   <p class="b-small">Última actualización: {% today %}.</p>
-  <p class="lead">Resumen: <strong>no usamos cookies ni analítica</strong>, solo guardamos lo que nos envías en los formularios, no vendemos ni cedemos tus datos y puedes pedirnos que los borremos cuando quieras.</p>
+  <p class="lead">Resumen: <strong>no usamos cookies ni herramientas de seguimiento</strong>; contamos las visitas de forma anónima, solo guardamos lo que nos envías en los formularios, no vendemos ni cedemos tus datos y puedes pedirnos que los borremos cuando quieras.</p>
 
   <h2>1. Responsable del tratamiento</h2>
   {% include titular %}
 
   <h2>2. Qué datos tratamos y para qué</h2>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla desplazable">
   <table class="legal-table">
     <thead><tr><th>Cuándo</th><th>Datos</th><th>Para qué</th><th>Base legal</th><th>Plazo</th></tr></thead>
     <tbody>
       <tr><td>Formulario de patrocinio</td><td>Nombre, empresa, correo, web, modalidad, objetivo, presupuesto y mensaje</td><td>Responder y preparar una propuesta comercial. Si lo marcas, enviarte novedades de patrocinio</td><td>Tu consentimiento (art. 6.1.a RGPD) y medidas precontractuales a tu petición (art. 6.1.b)</td><td>Hasta 24 meses</td></tr>
-      <tr><td>Formulario de participación</td><td>Nombre, correo, postura o tema, lugar, redes, mensaje y confirmación de mayoría de edad</td><td>Valorar tu participación en el programa y contactarte</td><td>Tu consentimiento (art. 6.1.a)</td><td>Hasta 24 meses</td></tr>
+      <tr><td>Formulario de participación</td><td>Nombre, correo, postura o tema, lado del debate, experiencia ante cámara, disponibilidad, lugar, redes, mensaje y confirmación de mayoría de edad</td><td>Valorar tu participación en el programa y contactarte</td><td>Tu consentimiento (art. 6.1.a)</td><td>Hasta 24 meses</td></tr>
       <tr><td>Formulario de contacto</td><td>Nombre, correo, motivo y mensaje</td><td>Responder a tu consulta</td><td>Tu consentimiento (art. 6.1.a)</td><td>Hasta 24 meses</td></tr>
+      <tr id="votacion"><td>Votación de temas</td><td>Una huella cifrada e irreversible (hash SHA-256) calculada a partir de tu dirección IP, una clave secreta, el tema y el día. No guardamos la IP</td><td>Evitar que una misma conexión vote varias veces el mismo tema el mismo día</td><td>Interés legítimo en que la votación sea justa (art. 6.1.f)</td><td>La huella se borra a los 30 días; el voto queda como un número</td></tr>
+      <tr id="visitas"><td>Contador de visitas</td><td>La página visitada, el día y la web desde la que llegas (solo el dominio, por ejemplo google.com). Sin IP, sin cookies y sin identificadores: no sabemos quién eres ni podemos seguirte entre páginas</td><td>Saber qué contenidos interesan para mejorar la web</td><td>Interés legítimo (art. 6.1.f). Son datos estadísticos anónimos</td><td>25 meses</td></tr>
       <tr><td>Correos que nos envías</td><td>Los que incluyas</td><td>Responderte</td><td>Tu consentimiento e interés legítimo en atender consultas</td><td>Mientras dure la conversación y hasta 24 meses</td></tr>
     </tbody>
   </table>
   </div>
-  <p>No tomamos decisiones automatizadas ni elaboramos perfiles. Los formularios piden solo lo necesario.</p>
+  <p>No tomamos decisiones automatizadas ni elaboramos perfiles. Los formularios piden solo lo necesario. Si tu navegador envía la señal «No rastrear» (DNT) o Global Privacy Control, ni siquiera contamos tu visita.</p>
+  <p id="transcripciones"><strong>Transcripciones de los programas.</strong> Publicamos la transcripción automática de cada programa para que se pueda buscar lo que se dijo. Contiene lo que los participantes dijeron en un programa público que aceptaron grabar y difundir. Si participaste y quieres que corrijamos o retiremos un fragmento de la transcripción, escríbenos a {{ site.email }}.</p>
 
   <h2>3. Quién trata tus datos por nosotros</h2>
   <p>Usamos estos proveedores como encargados del tratamiento, con contrato conforme al art. 28 RGPD:</p>
@@ -38,7 +41,7 @@ priority: 0.2
 
   <h2>4. Servicios externos</h2>
   <ul>
-    <li><strong>Vídeos de YouTube</strong>: el reproductor de la portada no conecta con YouTube hasta que pulsas el botón de reproducir. Al hacerlo, el vídeo se carga desde youtube-nocookie.com (modo de privacidad mejorada) y se aplica la política de privacidad de Google.</li>
+    <li><strong>Vídeos de YouTube</strong>: los reproductores de la web no conectan con YouTube hasta que pulsas el botón de reproducir. Al hacerlo, el vídeo se carga desde youtube-nocookie.com (modo de privacidad mejorada) y se aplica la política de privacidad de Google.</li>
     <li><strong>Newsletter</strong>: la suscripción se gestiona en Substack, que trata tu correo como responsable según su propia política.</li>
     <li><strong>Patreon, YouTube, Instagram y otras redes</strong>: si apoyas el programa o nos sigues allí, se aplican sus políticas. Nosotros solo vemos lo que esas plataformas nos muestran.</li>
   </ul>

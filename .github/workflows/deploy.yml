@@ -35,6 +35,14 @@ jobs:
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: python build.py
+      - name: PDF del dosier para marcas
+        continue-on-error: true
+        run: |
+          python -m http.server 8765 --directory _site >/dev/null 2>&1 &
+          sleep 2
+          google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer \
+            --virtual-time-budget=5000 --print-to-pdf=_site/dossier/soma-dossier.pdf http://localhost:8765/dossier/
+          ls -la _site/dossier/
       - name: Comprobar enlaces internos
         run: python scripts/check_links.py
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

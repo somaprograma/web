@@ -1,0 +1,46 @@
+---
+title: Dosier para marcas — SOMA
+description: SOMA en cifras para anunciantes y agencias: audiencia, formatos, programas más vistos y formas de colaborar.
+priority: 0.5
+body_class: b dossier-page
+---
+<section class="wrap page-hero dossier-hero">
+  <p class="b-label">Dosier para marcas · {% today %}</p>
+  <h1 class="page-title">SOMA, <em class="gold">en una página</em></h1>
+  <p class="lead b-narrow">Debates sin filtros entre posturas opuestas. Conversaciones largas, con datos y sin guion, que la gente ve enteras.</p>
+  <p class="ep-actions no-print"><a class="btn btn-gold" href="/dossier/soma-dossier.pdf" download>Descargar PDF</a><button type="button" class="btn btn-line" data-print>Imprimir</button></p>
+</section>
+<section class="wrap section-tight dossier">
+  <div class="dossier-grid">
+    <div class="dossier-block">
+      <h2 class="ep-h">Audiencia</h2>
+      {% stats %}
+    </div>
+    <div class="dossier-block">
+      <h2 class="ep-h">Por qué funciona</h2>
+      {% why %}
+    </div>
+    <div class="dossier-block">
+      <h2 class="ep-h">El archivo</h2>
+      <ul class="b-ticks">
+        <li><strong>{% counts programas %}</strong> programas completos</li>
+        <li><strong>{% counts horas %} horas</strong> de conversación</li>
+        <li><strong>{% counts invitados %}</strong> invitados con nombre propio</li>
+        <li>Formatos: <strong>1 contra 5</strong>, <strong>cara a cara</strong> y <strong>entrevistas</strong></li>
+      </ul>
+    </div>
+    <div class="dossier-block">
+      <h2 class="ep-h">Programas más vistos</h2>
+      {% dossier_top 5 %}
+    </div>
+    <div class="dossier-block dossier-wide">
+      <h2 class="ep-h">Formas de colaborar</h2>
+      {% dossier_offers %}
+      <p class="b-small">Tarifas según formato y volumen: te enviamos propuesta en 48 horas. {% sponsor_note %}</p>
+    </div>
+    <div class="dossier-block dossier-wide dossier-contact">
+      <h2 class="ep-h">Contacto</h2>
+      <p><strong>{{ site.email }}</strong> · somaprograma.com/patrocinio</p>
+    </div>
+  </div>
+</section>

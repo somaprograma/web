@@ -1,9 +1,9 @@
 {
-  "updated": null,
+  "updated": "2026-12-11T19:07:26+00:00",
   "channel": {
-    "subscribers": 14308,
-    "views": null,
-    "videos": null
+    "subscribers": 15500,
+    "views": 4662755,
+    "videos": 378
   },
   "latest": {
     "id": "f-WDw38Ed2s",
@@ -12,46 +12,46 @@
   },
   "videos": {
     "f-WDw38Ed2s": {
-      "views": 4900
-    },
-    "rej6kLm6p1E": {
-      "views": 2900
+      "views": 5937
     },
     "IawugKPeuzY": {
-      "views": 163000
+      "views": 165398
     },
-    "zECf7NbehRI": {
-      "views": 13000
+    "rej6kLm6p1E": {
+      "views": 2968
     },
     "2i9hE9GvjqI": {
-      "views": 1000
+      "views": 1097
+    },
+    "zECf7NbehRI": {
+      "views": 13750
     },
     "WP-bIiH9dy8": {
-      "views": 222000
+      "views": 223944
+    },
+    "hNHoVY_8b_o": {
+      "views": 7332
+    },
+    "Pb-NL11BMY4": {
+      "views": 1029
+    },
+    "WfwmX-_XXzY": {
+      "views": 1074
+    },
+    "apMsvTNLsuU": {
+      "views": 919
     },
     "t51SVvit1FI": {
       "views": 973
     },
-    "olLuPDMngyk": {
-      "views": 837
-    },
-    "apMsvTNLsuU": {
-      "views": 918
-    },
-    "WfwmX-_XXzY": {
-      "views": 1000
-    },
-    "Pb-NL11BMY4": {
-      "views": 1000
-    },
-    "hNHoVY_8b_o": {
-      "views": 7300
-    },
     "qgu1UBi_ceg": {
-      "views": 9900
+      "views": 9976
     },
     "cSNIxpQmqwM": {
-      "views": 556000
+      "views": 557588
+    },
+    "olLuPDMngyk": {
+      "views": 837
     },
     "2ZwpEwjXj3M": {
       "views": 806
@@ -60,106 +60,298 @@
       "views": 647
     },
     "R8uEAEO34B4": {
-      "views": 82000
+      "views": 82679
+    },
+    "DIgPTOO4Ous": {
+      "views": 7405
+    },
+    "QVXP-hnWBYo": {
+      "views": 17143
     },
     "vGLjFq_5kWw": {
       "views": 439
     },
-    "qk9ZAK_4gFs": {
-      "views": 1500
-    },
-    "pNo6wiiMXxA": {
-      "views": 5000
-    },
-    "M66BDSxa844": {
-      "views": 141000
-    },
-    "DIgPTOO4Ous": {
-      "views": 7300
-    },
     "3vIZRYRXwBw": {
       "views": 672
     },
-    "0rpur4_0gJA": {
-      "views": 2500
+    "M66BDSxa844": {
+      "views": 141398
     },
-    "QVXP-hnWBYo": {
-      "views": 17000
+    "0rpur4_0gJA": {
+      "views": 2575
+    },
+    "qk9ZAK_4gFs": {
+      "views": 1584
+    },
+    "pNo6wiiMXxA": {
+      "views": 5014
     },
     "uWN5BCX8CMU": {
       "views": 537
     },
     "HFYGA0QmZRc": {
-      "views": 26000
+      "views": 26760
     },
     "LmP88HSrxs8": {
-      "views": 328000
+      "views": 329214
     },
     "uCokhuwUxog": {
-      "views": 862
+      "views": 863
     },
     "9_KV9CT3hfs": {
-      "views": 2800
+      "views": 2896
     },
     "3b1ph2bnjgw": {
-      "views": 2535
+      "views": 2554
     },
     "hUEazlE_kw4": {
-      "views": 808
+      "views": 813
+    },
+    "QYL1YYDrNTA": {
+      "views": 11274
+    },
+    "Xt9UQQlssoQ": {
+      "views": 4860
+    },
+    "btWSyN1uv0g": {
+      "views": 12730
+    },
+    "lstbylDr9HY": {
+      "views": 6503
     },
     "nuoqayea2zA": {
-      "views": 57444
+      "views": 57564
+    },
+    "Bg-jL9zzhrg": {
+      "views": 180
     },
     "bVz9KoMUSQ4": {
-      "views": 826544
+      "views": 829440
+    },
+    "i0WnGHO7M7w": {
+      "views": 150
     },
     "rNryk4v4Myo": {
       "views": 502
     },
+    "1sT7TV28gZU": {
+      "views": 761
+    },
+    "kKADsF1hUgU": {
+      "views": 1394
+    },
     "LhXCbBqyDZs": {
-      "views": 354377
+      "views": 355131
+    },
+    "x1VpNZBTDRA": {
+      "views": 471
+    },
+    "VCLXf-KKS6s": {
+      "views": 371
+    },
+    "y3daQ5rUFJ4": {
+      "views": 519
     },
     "hgm_R3h7EBw": {
-      "views": 108010
+      "views": 108126
+    },
+    "BmeYzXCWXSE": {
+      "views": 356
+    },
+    "7Y-16RQ8P2Y": {
+      "views": 411
+    },
+    "YFyGVKNLRvo": {
+      "views": 77
     },
     "amVwJ48Q3Ms": {
       "views": 1999
     },
+    "SEge-aOFPBs": {
+      "views": 10317
+    },
+    "QGOdReXfunc": {
+      "views": 677
+    },
+    "Bz4xHSACmgU": {
+      "views": 372
+    },
+    "d-Ef-dPDpWI": {
+      "views": 370
+    },
+    "23JOLojt118": {
+      "views": 18003
+    },
+    "oGtUNfb_vIw": {
+      "views": 87
+    },
+    "Dg1lWz6AeOI": {
+      "views": 72
+    },
     "DCPkcz2zHpg": {
-      "views": 46983
+      "views": 47053
+    },
+    "zpQyvGr1lhM": {
+      "views": 251
     },
     "sl3fdcgJ-kc": {
-      "views": 14558
+      "views": 14591
+    },
+    "f8lh6KYgiN0": {
+      "views": 89
+    },
+    "sxnhomjvuKw": {
+      "views": 78
+    },
+    "dTePpfyBIeU": {
+      "views": 66
     },
     "vRhw1RE5scQ": {
-      "views": 2265
+      "views": 2276
+    },
+    "QIC4fNV3KOM": {
+      "views": 1939
+    },
+    "Ru4Vss32EJU": {
+      "views": 1410
+    },
+    "U3-uBMv1CPs": {
+      "views": 457
     },
     "6xvjnQhVLrQ": {
-      "views": 49865
+      "views": 49912
+    },
+    "PR6fhry6wRs": {
+      "views": 313
+    },
+    "RfSWJyPcu30": {
+      "views": 192
+    },
+    "zCyW6izJF0c": {
+      "views": 169
     },
     "Td71Fdvl2z8": {
-      "views": 16114
+      "views": 16137
+    },
+    "6R9S9mh8POU": {
+      "views": 227
+    },
+    "81EMjkYd2Ec": {
+      "views": 101
+    },
+    "LHloR4hRX4w": {
+      "views": 162
+    },
+    "F2Uu0ayj_zc": {
+      "views": 163
     },
     "t6CjxKB7xZU": {
-      "views": 1048
+      "views": 1049
+    },
+    "yzyz7L1VPEE": {
+      "views": 143
+    },
+    "XUNLjguOvU4": {
+      "views": 64
+    },
+    "w9xFFUcPABY": {
+      "views": 46
+    },
+    "Zr8IiOwUkdo": {
+      "views": 82
+    },
+    "79EHTRDaIQM": {
+      "views": 48
+    },
+    "oVujc1DJAuM": {
+      "views": 93
     },
     "clShNzU1ZhI": {
-      "views": 1482
+      "views": 1483
+    },
+    "_mIj22ftYPw": {
+      "views": 4453
+    },
+    "YCgwL8i3cfM": {
+      "views": 1364
+    },
+    "GblgOPPUVgk": {
+      "views": 1388
     },
     "uoyIJTMVOdg": {
-      "views": 24860
+      "views": 24895
+    },
+    "8PqdQsWyHXw": {
+      "views": 10066
+    },
+    "VyM3DDzZRN4": {
+      "views": 206
+    },
+    "RWUipBpQKdo": {
+      "views": 95
+    },
+    "8_D40uwMETk": {
+      "views": 306
+    },
+    "LZjBHsVR4NY": {
+      "views": 106
     },
     "-GbmRhGdiUc": {
-      "views": 42748
+      "views": 42870
+    },
+    "-qKwD-brl8s": {
+      "views": 55
+    },
+    "1ndDjJ9Ap2c": {
+      "views": 177
+    },
+    "McFDP9QhtmE": {
+      "views": 1051
+    },
+    "4qf7DVqLNz0": {
+      "views": 55
+    },
+    "TGQgh-mXSqg": {
+      "views": 37
     },
     "I5gF-ZFBFu4": {
       "views": 622
     },
+    "ZKuLLyzpCNU": {
+      "views": 138
+    },
+    "wQXBmf1MhVw": {
+      "views": 40
+    },
+    "6UmnoFj3lto": {
+      "views": 391
+    },
+    "oeJHZJQsasA": {
+      "views": 80
+    },
+    "GfYSCTJqyVo": {
+      "views": 108
+    },
     "rXNq-91r5ZU": {
-      "views": 2142
+      "views": 2145
+    },
+    "saSGTpQHkno": {
+      "views": 289
+    },
+    "joNR4_b3jQM": {
+      "views": 130
+    },
+    "s0Hhh66oMrs": {
+      "views": 2030
+    },
+    "yCU150GN7wU": {
+      "views": 437
+    },
+    "eZl-2RlHcCk": {
+      "views": 483
     },
     "fkSk_UTQ-QM": {
-      "views": 35205
+      "views": 35388
     }
   }
 }

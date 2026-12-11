@@ -495,7 +495,7 @@
   // ---------- 9. Contador de visitas anónimo ----------
   // Sin cookies, sin guardar nada en tu dispositivo y sin IP: solo suma 1 a la página visitada y a la web de la que venías.
   // Respeta "No rastrear" (DNT) y Global Privacy Control.
-  if (SB_URL && location.hostname === 'somaprograma.com' && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+  if (SB_URL && location.hostname === 'somaprograma.com' && location.pathname.indexOf('/admin/') !== 0 && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
     var ref = '';
     try { var rh = new URL(document.referrer).hostname; if (rh && rh !== location.hostname) ref = rh.replace(/^www\./, ''); } catch (err) { ref = ''; }
     setTimeout(function () {

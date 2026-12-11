@@ -63,3 +63,7 @@ La web solo puede **añadir** filas; para leerlas: Supabase → Table Editor. Ve
 Sin cookies, sin nada guardado en el navegador, contador de visitas propio y anónimo (sin IP; respeta DNT/GPC), sin recursos de terceros (fuentes y miniaturas propias), CSP estricta,
 acciones de GitHub fijadas por hash. Avisos de vulnerabilidades: `/.well-known/security.txt`.
 Nunca subas claves secretas: el repositorio es público.
+
+## Panel privado (/admin/)
+Entrada con enlace al correo (Supabase Auth). Solo funciona para los correos de `privado.admins` (ver `supabase/005_panel.sql`).
+Desde ahí: temas de votación, candidaturas de Participa (con estado y nota), mensajes de contacto, patrocinios y visitas.

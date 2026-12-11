@@ -34,7 +34,7 @@ SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
 BASE_URL = (os.environ.get("BASE_URL") or SITE["url"]).rstrip("/")
 if BASE_URL.startswith("http://"):
     BASE_URL = "https://" + BASE_URL[len("http://"):]
-STATIC = ["img", "fonts", "data", "styles.css", "b.css", "site.css", "app.js", "CNAME"]
+STATIC = ["img", "fonts", "data", "styles.css", "b.css", "site.css", "app.js", "admin.js", "CNAME"]
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
           "septiembre", "octubre", "noviembre", "diciembre"]
 
@@ -901,7 +901,7 @@ def build():
 
     layout = (SRC / "layout.html").read_text(encoding="utf-8")
     versions = {"styles": asset_version("styles.css"), "b": asset_version("b.css"), "site": asset_version("site.css"),
-                "app": asset_version("app.js"), "fonts": asset_version("fonts/fonts.css")}
+                "app": asset_version("app.js"), "admin": asset_version("admin.js"), "fonts": asset_version("fonts/fonts.css")}
     pages = []
 
     def emit(url, meta, body, head_extra="", raw=False):
@@ -928,7 +928,12 @@ def build():
         meta, body = parse_page(path)
         slug = path.stem
         url = "/" if slug == "index" else ("/404.html" if slug == "404" else f"/{slug}/")
-        emit(url, meta, body)
+        # "script: admin.js" en la cabecera de la página carga un JS propio (p. ej. el panel)
+        head = ""
+        if meta.get("script"):
+            name = meta["script"].strip()
+            head = f'<script src="/{name}?v={asset_version(name)}" defer></script>'
+        emit(url, meta, body, head)
     for url, meta, body, head in generated_pages():
         emit(url, meta, body, head, raw=True)
 

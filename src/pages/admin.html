@@ -1,0 +1,40 @@
+---
+title: Panel — SOMA
+description: Panel privado del equipo de SOMA.
+robots: noindex, nofollow
+script: admin.js
+body_class: b admin-page
+---
+<section class="wrap section-tight admin" id="admin">
+  <h1 class="page-title">Panel</h1>
+
+  <div id="adm-login">
+    <p class="lead b-narrow">Acceso solo para el equipo. Escribe tu correo y te enviaremos un enlace para entrar (sin contraseña).</p>
+    <form class="form adm-login-form" id="adm-login-form" novalidate>
+      <div class="field full">
+        <label for="adm-email">Correo</label>
+        <input type="email" id="adm-email" name="email" autocomplete="email" required>
+      </div>
+      <div class="full"><button class="btn btn-gold" type="submit">Enviarme el enlace</button></div>
+    </form>
+    <p class="b-small" id="adm-login-status" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="adm-app" hidden>
+    <div class="adm-bar">
+      <p class="b-small" id="adm-user"></p>
+      <button class="btn btn-line adm-small" type="button" id="adm-logout">Salir</button>
+    </div>
+    <div class="adm-tabs" role="tablist" aria-label="Secciones del panel">
+      <button type="button" role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+      <button type="button" role="tab" data-tab="temas" aria-selected="false">Votación</button>
+      <button type="button" role="tab" data-tab="participa" aria-selected="false">Candidaturas</button>
+      <button type="button" role="tab" data-tab="contacto" aria-selected="false">Contacto</button>
+      <button type="button" role="tab" data-tab="patrocinio" aria-selected="false">Patrocinio</button>
+      <button type="button" role="tab" data-tab="visitas" aria-selected="false">Visitas</button>
+    </div>
+    <p class="b-small" id="adm-status" role="status" aria-live="polite"></p>
+    <div id="adm-view" role="tabpanel" tabindex="-1"></div>
+  </div>
+  <noscript><p class="b-small">El panel necesita JavaScript activado.</p></noscript>
+</section>

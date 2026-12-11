@@ -29,6 +29,8 @@ drop policy if exists "La web puede enviar mensajes" on public.mensajes;
 create policy "La web puede enviar mensajes" on public.mensajes for insert to anon with check (true);
 
 -- ---------- 2. Aviso por email (genérico) ----------
+-- pg_net es la extensión que llama a Resend; sin ella el aviso falla en silencio (pasó el 11-dic-2026)
+create extension if not exists pg_net;
 create or replace function public.avisar_email() returns trigger
 language plpgsql security definer set search_path = public, extensions
 as $$

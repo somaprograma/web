@@ -48,6 +48,7 @@ EQUIPO = load("content/equipo.json", [])
 APOYO = load("content/apoyo.json", {"vias": [], "gratis": []})
 PATROCINIO = load("content/patrocinio.json", {})
 EPISODIOS = load("data/episodios.json", [])
+YT_LIVE = load("data/youtube.json", {})
 EXTRA_EPS = load("content/episodios-extra.json", [])
 _seen = {e["id"] for e in EPISODIOS}
 EPISODIOS += [e for e in EXTRA_EPS if e["id"] not in _seen]
@@ -377,9 +378,24 @@ def c_support_free(_=""):
     return '<ul class="b-ticks">' + "".join(f"<li>{esc(x)}</li>" for x in APOYO.get("gratis", [])) + "</ul>"
 
 
+def live_tokens(text):
+    """Sustituye {vistas_canal}, {programas} y {fecha_datos} por los datos del día (data/youtube.json)."""
+    ch = YT_LIVE.get("channel") or {}
+    views = ch.get("views") or 0
+    vistas = (f"+{int(views / 1e5) / 10:.1f} M".replace(".", ",").replace(",0 M", " M") if views >= 1e6
+              else f"+{views // 1000} K" if views else "—")
+    progs = sum(1 for e in EPISODIOS if e.get("kind") == "programa")
+    try:
+        d = dt.date.fromisoformat(YT_LIVE["updated"][:10])
+        fecha = f"{d.day} de {MONTHS[d.month - 1]} de {d.year}"
+    except (KeyError, ValueError):
+        fecha = ""
+    return text.replace("{vistas_canal}", vistas).replace("{programas}", str(progs)).replace("{fecha_datos}", fecha)
+
+
 def c_why(_=""):
     return '<ul class="b-why">' + "".join(
-        f'<li><span class="b-why-num">{n}</span><span>{t}</span></li>' for n, t in PATROCINIO.get("why", [])
+        f'<li><span class="b-why-num">{live_tokens(n)}</span><span>{live_tokens(t)}</span></li>' for n, t in PATROCINIO.get("why", [])
     ) + "</ul>"
 
 
@@ -413,7 +429,7 @@ def c_sponsors(_=""):
 
 
 def c_sponsor_note(_=""):
-    return esc(PATROCINIO.get("note", ""))
+    return esc(live_tokens(PATROCINIO.get("note", "")))
 
 
 def socials_in(group):

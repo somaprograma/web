@@ -49,6 +49,7 @@ APOYO = load("content/apoyo.json", {"vias": [], "gratis": []})
 PATROCINIO = load("content/patrocinio.json", {})
 EPISODIOS = load("data/episodios.json", [])
 YT_LIVE = load("data/youtube.json", {})
+ESTAD = load("data/estadisticas.json", {})  # YouTube Analytics (scripts/estadisticas.py); si falta, cifras a mano
 EXTRA_EPS = load("content/episodios-extra.json", [])
 _seen = {e["id"] for e in EPISODIOS}
 EPISODIOS += [e for e in EXTRA_EPS if e["id"] not in _seen]
@@ -271,14 +272,29 @@ def c_archive(_=""):
 """
 
 
+def big(n):
+    """4662755 → '4,6 M' · 739100 → '739 K'."""
+    if n >= 1e6:
+        return f"{int(n / 1e5) / 10:.1f} M".replace(".", ",").replace(",0 M", " M")
+    if n >= 1e3:
+        return f"{int(n / 1e3)} K"
+    return str(n)
+
+
 def c_stats(_=""):
     s = SITE["stats"]
     subs = f'{s["subscribers"]:,}'.replace(",", ".")
+    views = big(ESTAD["visualizaciones_ano"]) if ESTAD.get("visualizaciones_ano") else s["views_year"]
+    att = f'{ESTAD["atencion_min"]} min' if ESTAD.get("atencion_min") else s["attention"]
+    if ESTAD.get("horas_ano"):
+        last = f'<span class="stat-num">{big(ESTAD["horas_ano"])}</span><span class="stat-label">horas vistas en un año</span>'
+    else:
+        last = f'<span class="stat-num">{s["monthly_viewers"]}</span><span class="stat-label">espectadores al mes</span>'
     return f"""<div class="wrap b-stats">
-    <div class="stat"><span class="stat-num">{s['views_year']}</span><span class="stat-label">visualizaciones en un año</span></div>
-    <div class="stat"><span class="stat-num">{s['attention']}</span><span class="stat-label">de atención media</span></div>
+    <div class="stat"><span class="stat-num">{views}</span><span class="stat-label">visualizaciones en un año</span></div>
+    <div class="stat"><span class="stat-num">{att}</span><span class="stat-label">de atención media</span></div>
     <div class="stat"><span class="stat-num" data-channel="subscribers">{subs}</span><span class="stat-label">suscriptores</span></div>
-    <div class="stat"><span class="stat-num">{s['monthly_viewers']}</span><span class="stat-label">espectadores al mes</span></div>
+    <div class="stat">{last}</div>
   </div>"""
 
 
@@ -378,19 +394,32 @@ def c_support_free(_=""):
     return '<ul class="b-ticks">' + "".join(f"<li>{esc(x)}</li>" for x in APOYO.get("gratis", [])) + "</ul>"
 
 
-def live_tokens(text):
-    """Sustituye {vistas_canal}, {programas} y {fecha_datos} por los datos del día (data/youtube.json)."""
-    ch = YT_LIVE.get("channel") or {}
-    views = ch.get("views") or 0
-    vistas = (f"+{int(views / 1e5) / 10:.1f} M".replace(".", ",").replace(",0 M", " M") if views >= 1e6
-              else f"+{views // 1000} K" if views else "—")
-    progs = sum(1 for e in EPISODIOS if e.get("kind") == "programa")
+def fecha_es(iso):
     try:
-        d = dt.date.fromisoformat(YT_LIVE["updated"][:10])
-        fecha = f"{d.day} de {MONTHS[d.month - 1]} de {d.year}"
-    except (KeyError, ValueError):
-        fecha = ""
-    return text.replace("{vistas_canal}", vistas).replace("{programas}", str(progs)).replace("{fecha_datos}", fecha)
+        d = dt.date.fromisoformat(iso[:10])
+        return f"{d.day} de {MONTHS[d.month - 1]} de {d.year}"
+    except (TypeError, ValueError):
+        return ""
+
+
+def live_tokens(text):
+    """Sustituye {vistas_canal}, {programas}, {fecha_datos}, {atencion}, {edad_18_44}, {fuera_espana} y
+    {fecha_estudio} por los datos del día. Sin YouTube Analytics, usa las cifras escritas a mano."""
+    views = (YT_LIVE.get("channel") or {}).get("views") or 0
+    progs = sum(1 for e in EPISODIOS if e.get("kind") == "programa")
+    st = SITE["stats"]
+    vals = {
+        "{vistas_canal}": "+" + big(views) if views else "—",
+        "{programas}": str(progs),
+        "{fecha_datos}": fecha_es(YT_LIVE.get("updated", "")),
+        "{atencion}": f'{ESTAD["atencion_min"]} min' if ESTAD.get("atencion_min") else st["attention"],
+        "{edad_18_44}": f'{ESTAD["edad_18_44_pct"]} %' if ESTAD.get("edad_18_44_pct") else st.get("age_18_44", "84 %"),
+        "{fuera_espana}": f'{ESTAD["fuera_espana_pct"]} %' if ESTAD.get("fuera_espana_pct") else st.get("outside_spain", "64 %"),
+        "{fecha_estudio}": fecha_es(ESTAD["actualizado"]) if ESTAD.get("actualizado") else st["stats_date"],
+    }
+    for k, v in vals.items():
+        text = text.replace(k, v)
+    return text
 
 
 def c_why(_=""):

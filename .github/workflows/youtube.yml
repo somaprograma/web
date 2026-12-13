@@ -21,6 +21,13 @@ jobs:
       - run: python scripts/youtube.py
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      - name: Estadísticas del canal (edad, países, atención, horas)
+        continue-on-error: true
+        run: python scripts/estadisticas.py
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
       - name: Enlaces a los episodios del pódcast
         continue-on-error: true
         run: python scripts/podcast.py

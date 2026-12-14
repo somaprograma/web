@@ -3,7 +3,7 @@
 Uso:  python scripts/autorizar_youtube.py RUTA/client_secret_....json
 - Abre el navegador: entra con la cuenta dueña del canal y elige el canal SOMA.
 - Guarda YT_CLIENT_ID, YT_CLIENT_SECRET y YT_REFRESH_TOKEN como secretos del repositorio (con gh).
-- No muestra ningún secreto por pantalla. Permiso: solo lectura de estadísticas (yt-analytics.readonly).
+- No muestra ningún secreto por pantalla. Permisos: solo lectura (yt-analytics.readonly y youtube.readonly).
 """
 import base64
 import hashlib
@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 import webbrowser
 
-SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"
+SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly https://www.googleapis.com/auth/youtube.readonly"
 
 
 def main(path):
@@ -72,7 +72,23 @@ def main(path):
         headers={"Authorization": "Bearer " + tok["access_token"]})
     with urllib.request.urlopen(req, timeout=30) as r:
         rows = json.load(r).get("rows") or [[0]]
-    print(f"Canal autorizado: {rows[0][0]:,} visualizaciones en total.".replace(",", "."))
+    vistas = rows[0][0]
+    req = urllib.request.Request("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
+                                 headers={"Authorization": "Bearer " + tok["access_token"]})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            items = json.load(r).get("items") or []
+        print("Canal autorizado:", items[0]["snippet"]["title"] if items else "(sin canal)")
+    except Exception as e:  # solo informativo
+        print("No se pudo leer el nombre del canal:", e)
+    print(f"Canal autorizado: {vistas:,} visualizaciones en total.".replace(",", "."))
+    # Seguridad: si no es el canal de SOMA (comparado con sus cifras públicas), no se guarda nada
+    from pathlib import Path
+    pub = json.loads((Path(__file__).resolve().parent.parent / "data" / "youtube.json").read_text(encoding="utf-8"))
+    esperado = (pub.get("channel") or {}).get("views") or 0
+    if esperado and vistas < esperado * 0.5:
+        sys.exit(f"Ese no es el canal de SOMA (tiene ~{esperado:,} visualizaciones). No se ha guardado nada. "
+                 "Vuelve a ejecutarlo entrando con la cuenta propietaria del canal.".replace(",", "."))
 
     for name, val in (("YT_CLIENT_ID", cid), ("YT_CLIENT_SECRET", csec), ("YT_REFRESH_TOKEN", tok["refresh_token"])):
         subprocess.run(["gh", "secret", "set", name], input=val.encode(), check=True, capture_output=True)

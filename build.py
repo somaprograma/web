@@ -57,6 +57,25 @@ EPISODIOS.sort(key=lambda e: (e.get("published") or "0000", e["id"]), reverse=Tr
 TEMAS = load("content/temas.json", [])
 INVITADOS = load("content/invitados.json", [])
 AGENDA = load("content/agenda.json", [])
+
+
+def agenda_remota():
+    """Fechas gestionadas desde el panel (/admin/ → Agenda, tabla Supabase "agenda"). Si falla, no pasa nada."""
+    import urllib.request
+    sb, key = SITE.get("supabase_url"), SITE.get("supabase_key")
+    if not sb or os.environ.get("SOMA_SIN_RED"):
+        return []
+    try:
+        req = urllib.request.Request(sb + "/rest/v1/rpc/agenda_publica", data=b"{}", method="POST",
+                                     headers={"apikey": key, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            evs = json.load(r)
+        return [e for e in evs if isinstance(e, dict) and e.get("titulo") and e.get("inicio")]
+    except Exception as e:  # sin red, o el paso 6 de Supabase aún no ejecutado
+        print(f"Agenda del panel no disponible ({e.__class__.__name__}); uso solo content/agenda.json")
+        return []
+
+
 PODCAST = load("data/podcast.json", {})
 CORRECCIONES = [(re.compile(a), b) for a, b in load("content/correcciones.json", {}).get("reglas", [])]
 
@@ -763,7 +782,7 @@ def event_slug(ev):
 def upcoming_events():
     now = dt.datetime.now()
     out = []
-    for ev in AGENDA:
+    for ev in AGENDA + AGENDA_REMOTA:
         start = dt.datetime.fromisoformat(ev["inicio"])
         if start + dt.timedelta(hours=ev.get("horas", 2)) >= now:
             out.append((start, ev))
@@ -930,6 +949,9 @@ def csp():
         "object-src 'none'",
         "upgrade-insecure-requests",
     ])
+
+
+AGENDA_REMOTA = agenda_remota()
 
 
 def build():

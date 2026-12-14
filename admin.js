@@ -147,7 +147,7 @@
     $all('[data-tab]').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
     status('Cargando…');
     var view = $('#adm-view');
-    var job = tab === 'resumen' ? vResumen(view) : tab === 'temas' ? vTemas(view) : tab === 'visitas' ? vVisitas(view, 30) : vMensajes(view, tab, '');
+    var job = tab === 'resumen' ? vResumen(view) : tab === 'temas' ? vTemas(view) : tab === 'agenda' ? vAgenda(view) : tab === 'visitas' ? vVisitas(view, 30) : vMensajes(view, tab, '');
     job.then(function () { status(''); }).catch(fail);
   }
 
@@ -222,6 +222,77 @@
           t.descripcion ? el('p', { class: 'b-small', text: t.descripcion }) : null,
           el('div', { class: 'adm-actions' }, [toggle, del]),
           edit
+        ]));
+      });
+      view.appendChild(ul);
+    });
+  }
+
+  // ---------- Agenda ----------
+  var TIPOS = [['grabacion', 'Grabación con público'], ['directo', 'Directo'], ['estreno', 'Estreno'], ['evento', 'Evento']];
+  function agendaForm(ev, onDone) {
+    var k = ev ? ev.id : 'new';
+    function field(label, input, full) {
+      return el('div', { class: 'field' + (full ? ' full' : '') }, [el('label', { for: input.id, text: label }), input]);
+    }
+    var tit = el('input', { type: 'text', id: 'at-' + k, maxlength: '140', required: true, value: ev ? ev.titulo : '' });
+    var tipo = el('select', { id: 'ay-' + k }, TIPOS.map(function (t) { return el('option', { value: t[0], text: t[1] }); }));
+    tipo.value = ev ? ev.tipo : 'grabacion';
+    var ini = el('input', { type: 'datetime-local', id: 'ai-' + k, required: true, value: ev ? ev.inicio : '' });
+    var hrs = el('input', { type: 'number', id: 'ah-' + k, min: '0.5', max: '24', step: '0.5', value: ev ? String(ev.horas) : '2' });
+    var lug = el('input', { type: 'text', id: 'al-' + k, maxlength: '200', value: ev ? ev.lugar : '', placeholder: 'Ciudad, sala… o «YouTube»' });
+    var des = el('textarea', { id: 'ad-' + k, maxlength: '600', rows: '2' });
+    des.value = ev ? ev.descripcion : '';
+    var url = el('input', { type: 'url', id: 'au-' + k, value: ev ? ev.url : '', placeholder: 'https://… (entradas, directo…)' });
+    var cta = el('input', { type: 'text', id: 'ac-' + k, maxlength: '40', value: ev ? ev.cta : '', placeholder: 'Conseguir entradas' });
+    var pub = el('input', { type: 'checkbox', id: 'ap-' + k });
+    pub.checked = ev ? ev.publicado : true;
+    var f = el('form', { class: 'form adm-form' }, [
+      field('Título', tit, true), field('Tipo', tipo), field('Fecha y hora (Madrid)', ini),
+      field('Duración (horas)', hrs), field('Lugar', lug), field('Descripción (opcional)', des, true),
+      field('Enlace (opcional)', url), field('Texto del botón (opcional)', cta),
+      el('label', { class: 'adm-check full' }, [pub, ' Visible en la web']),
+      el('div', { class: 'full adm-actions' }, [el('button', { class: 'btn btn-gold adm-small', type: 'submit', text: ev ? 'Guardar' : 'Añadir fecha' })])
+    ]);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (tit.value.trim().length < 3 || !ini.value) { status('Pon al menos el título y la fecha.', true); return; }
+      if (url.value.trim() && !/^https:\/\/\S+$/.test(url.value.trim())) { status('El enlace debe empezar por https://', true); return; }
+      status('Guardando…');
+      rpc('panel_agenda_guardar', { p_id: ev ? ev.id : null, p_titulo: tit.value, p_tipo: tipo.value, p_inicio: ini.value,
+        p_horas: Number(hrs.value) || 2, p_lugar: lug.value, p_descripcion: des.value, p_url: url.value.trim(), p_cta: cta.value, p_publicado: pub.checked })
+        .then(function () { status('Guardado. Aparecerá en la web en la próxima publicación (como mucho en 3 horas).'); onDone(); }).catch(fail);
+    });
+    return f;
+  }
+  function vAgenda(view) {
+    return rpc('panel_agenda').then(function (list) {
+      view.textContent = '';
+      var reload = function () { vAgenda(view).catch(fail); };
+      view.appendChild(el('h2', { class: 'adm-h', text: 'Añadir una fecha' }));
+      view.appendChild(agendaForm(null, reload));
+      view.appendChild(el('h2', { class: 'adm-h', text: 'Fechas (' + list.length + ')' }));
+      if (!list.length) view.appendChild(el('p', { class: 'b-small', text: 'Todavía no hay fechas.' }));
+      var ul = el('ul', { class: 'adm-list' });
+      list.forEach(function (ev) {
+        var d = new Date(ev.inicio);
+        var cuando = d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + ev.inicio.slice(11, 16) + ' h';
+        var tipoTxt = (TIPOS.filter(function (t) { return t[0] === ev.tipo; })[0] || ['', ''])[1];
+        var del = el('button', { type: 'button', class: 'btn btn-line adm-small adm-danger', text: 'Borrar',
+          onclick: function () {
+            if (!confirm('¿Borrar «' + ev.titulo + '»?')) return;
+            rpc('panel_agenda_borrar', { p_id: ev.id }).then(reload).catch(fail);
+          } });
+        ul.appendChild(el('li', { class: 'adm-item' + (ev.publicado && !ev.pasado ? '' : ' is-off') }, [
+          el('div', { class: 'adm-item-head' }, [
+            el('strong', { text: ev.titulo }),
+            el('span', { class: 'adm-badge', text: tipoTxt }),
+            ev.pasado ? el('span', { class: 'adm-badge is-muted', text: 'pasada' }) : null,
+            ev.publicado ? null : el('span', { class: 'adm-badge is-muted', text: 'oculta' })
+          ]),
+          el('p', { class: 'b-small', text: cuando + (ev.lugar ? ' · ' + ev.lugar : '') }),
+          el('div', { class: 'adm-actions' }, [del]),
+          el('details', { class: 'adm-edit' }, [el('summary', { text: 'Editar' }), agendaForm(ev, reload)])
         ]));
       });
       view.appendChild(ul);

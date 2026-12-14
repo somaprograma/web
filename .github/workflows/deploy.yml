@@ -6,6 +6,8 @@ on:
   workflow_run:
     workflows: ['Datos de YouTube']
     types: [completed]
+  schedule:
+    - cron: '41 */3 * * *'   # cada 3 horas: recoge las fechas de la agenda del panel
   workflow_dispatch:
 permissions:
   contents: read

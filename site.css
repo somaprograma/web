@@ -284,7 +284,7 @@ mark { background: rgba(227, 199, 126, .28); color: var(--title); border-radius:
 .adm-h { margin: 28px 0 10px; font-family: var(--caps); font-size: 14px; letter-spacing: .15em; color: var(--title); }
 .adm-form, .adm-filters { padding: 16px; gap: 12px 16px; }
 .adm-filters { margin-bottom: 8px; }
-.adm-form input[type=search], .adm-filters input[type=search] { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: 16px; }
+.adm-form input[type=search], .adm-filters input[type=search], .adm-form input[type=datetime-local], .adm-form input[type=number], .adm-form input[type=url] { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font-size: 16px; }
 .adm-check { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: 15px; }
 .adm-check input { width: 20px; height: 20px; accent-color: var(--gold); }
 .adm-actions { display: flex; gap: 10px; flex-wrap: wrap; }

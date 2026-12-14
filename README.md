@@ -13,7 +13,7 @@ Web estática generada con Python (sin dependencias) y publicada en GitHub Pages
 | `content/episodios-extra.json` | Vídeos antiguos que quieras forzar en el archivo | A mano |
 | `content/temas.json` | Temas (`/temas/…`): nombre, intro, palabras clave; `incluir`/`excluir` corrigen a mano | A mano |
 | `content/invitados.json` | Invitados (`/invitados/…`): nombre, cargo, nombres con los que aparece | A mano |
-| `content/agenda.json` | Próximas grabaciones, directos y estrenos (`/agenda/`) | A mano |
+| Panel → Agenda (tabla Supabase `agenda`) | Próximas grabaciones, directos y estrenos (`/agenda/`). La web las recoge al publicarse (cada 3 h). `content/agenda.json` sigue valiendo como alternativa | Panel |
 | `data/videos/<id>.json` | Descripción, capítulos y transcripción de cada programa (40 min o más) | `scripts/archivo.py` |
 | `data/episodios.json`, `data/youtube.json`, `img/ep/` | Archivo de vídeos, cifras y miniaturas | Automático (cada día) |
 | `src/pages/*.html` | Una página por archivo | A mano |
@@ -66,4 +66,4 @@ Nunca subas claves secretas: el repositorio es público.
 
 ## Panel privado (/admin/)
 Entrada con enlace al correo (Supabase Auth). Solo funciona para los correos de `privado.admins` (ver `supabase/005_panel.sql`).
-Desde ahí: temas de votación, candidaturas de Participa (con estado y nota), mensajes de contacto, patrocinios y visitas.
+Desde ahí: agenda, temas de votación, candidaturas de Participa (con estado y nota), mensajes de contacto, patrocinios y visitas.

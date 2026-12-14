@@ -34,7 +34,7 @@ SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
 BASE_URL = (os.environ.get("BASE_URL") or SITE["url"]).rstrip("/")
 if BASE_URL.startswith("http://"):
     BASE_URL = "https://" + BASE_URL[len("http://"):]
-STATIC = ["img", "fonts", "data", "styles.css", "b.css", "site.css", "app.js", "admin.js", "CNAME"]
+STATIC = ["img", "fonts", "data", "styles.css", "b.css", "site.css", "app.js", "admin.js", "CNAME", "google3571464fc2f93fd7.html"]
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
           "septiembre", "octubre", "noviembre", "diciembre"]
 

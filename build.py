@@ -422,8 +422,8 @@ def fecha_es(iso):
 
 
 def live_tokens(text):
-    """Sustituye {vistas_canal}, {programas}, {fecha_datos}, {atencion}, {edad_18_44}, {fuera_espana} y
-    {fecha_estudio} por los datos del día. Sin YouTube Analytics, usa las cifras escritas a mano."""
+    """Sustituye {vistas_canal}, {programas}, {fecha_datos}, {atencion}, {edad_18_44}, {fuera_espana},
+    {fecha_estudio} y {fuente_estudio} por los datos del día. Sin YouTube Analytics, usa las cifras escritas a mano."""
     views = (YT_LIVE.get("channel") or {}).get("views") or 0
     progs = sum(1 for e in EPISODIOS if e.get("kind") == "programa")
     st = SITE["stats"]
@@ -435,6 +435,8 @@ def live_tokens(text):
         "{edad_18_44}": f'{ESTAD["edad_18_44_pct"]} %' if ESTAD.get("edad_18_44_pct") else st.get("age_18_44", "84 %"),
         "{fuera_espana}": f'{ESTAD["fuera_espana_pct"]} %' if ESTAD.get("fuera_espana_pct") else st.get("outside_spain", "64 %"),
         "{fecha_estudio}": fecha_es(ESTAD["actualizado"]) if ESTAD.get("actualizado") else st["stats_date"],
+        "{fuente_estudio}": ("Atención media (programas completos), edad y país: YouTube Studio, últimos 365 días a "
+                             + fecha_es(ESTAD["actualizado"]) + ".") if ESTAD.get("actualizado") else st["study_source"],
     }
     for k, v in vals.items():
         text = text.replace(k, v)

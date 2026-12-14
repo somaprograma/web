@@ -12,5 +12,5 @@
     {"name": "Colaboraciones a medida", "line": "Varios episodios · Shorts y redes · Formatos especiales", "featured": false, "cta": "Hablemos"}
   ],
   "sponsors": [],
-  "note": "* Visualizaciones totales del canal (programas, clips y shorts) a {fecha_datos}; no son espectadores únicos. Atención media (programas completos), edad y país: YouTube Studio, últimos 365 días a {fecha_estudio}. La publicidad se identifica siempre como tal y no condiciona la línea editorial."
+  "note": "* Visualizaciones totales del canal (programas, clips y shorts) a {fecha_datos}; no son espectadores únicos. {fuente_estudio} La publicidad se identifica siempre como tal y no condiciona la línea editorial."
 }

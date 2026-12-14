@@ -8,7 +8,7 @@
   var body = document.body;
   var SB_URL = body.getAttribute('data-supabase');
   var SB_KEY = body.getAttribute('data-key');
-  var CONTACT = body.getAttribute('data-email') || 'equipoprogramasoma@gmail.com';
+  var CONTACT = body.getAttribute('data-email') || 'contacto@somaprograma.com';
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }

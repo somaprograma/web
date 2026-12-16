@@ -46,13 +46,8 @@
       var v = vids[el.getAttribute('data-views')];
       if (v && typeof v.views === 'number') el.textContent = compact(v.views);
     });
-    var up = $('#updated');
-    if (up && data.updated) {
-      var d = new Date(data.updated);
-      if (!isNaN(d)) up.textContent = 'Cifras del canal actualizadas el ' + d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) + '.';
-    }
   }
-  if ($('[data-channel], [data-views], #updated')) {
+  if ($('[data-channel], [data-views]')) {
     fetch('/data/youtube.json', { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { if (d) applyYoutube(d); })

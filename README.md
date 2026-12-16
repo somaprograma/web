@@ -26,7 +26,7 @@ Web estática generada con Python (sin dependencias) y publicada en GitHub Pages
 | `scripts/archivo.py` | Descarga transcripciones y fechas exactas (necesita yt-dlp) | Automático o en local |
 
 ### Cambios habituales
-- **Activar una vía de apoyo** (p. ej. miembros del canal): en `content/apoyo.json` pon su `url` y cambia `status` a `activo`.
+- **Activar una vía de apoyo** (p. ej. miembros del canal): en `content/apoyo.json` pon su `url` y cambia `status` a `activo`. Con `patreon` y `substack` vuelven también sus enlaces del pie y el formulario de la newsletter.
 - **Añadir un patrocinador**: en `content/patrocinio.json`, dentro de `sponsors`, añade `{"name": "...", "url": "...", "logo": "/img/sponsors/marca.png", "line": "..."}` y sube el logo a `img/sponsors/`.
 - **Cambiar cifras de la portada**: `site.json` → `stats`.
 - **Añadir una fecha a la agenda**: en `content/agenda.json` añade

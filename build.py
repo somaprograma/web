@@ -435,10 +435,21 @@ def c_team_full(_=""):
     return '<div class="people">' + "".join(out) + "</div>"
 
 
+def via_activa(via_id):
+    return any(v["id"] == via_id and v["status"] == "activo" for v in APOYO["vias"])
+
+
+def c_newsletter(_=""):
+    """Formulario de la newsletter: solo si está en 'activo' en content/apoyo.json."""
+    return partial("newsletter") if via_activa("substack") else ""
+
+
 def c_support(which="todas"):
     vias = [v for v in APOYO["vias"] if v["status"] in ("activo", "pronto")]
     if which == "activas":
         vias = [v for v in vias if v["status"] == "activo"]
+        if not vias:
+            return c_support_free()
     out = []
     for v in vias:
         soon = v["status"] == "pronto" or not v.get("url")
@@ -524,7 +535,9 @@ def c_sponsor_note(_=""):
 
 def socials_in(group):
     """Redes de site.json de un grupo (redes/podcast/apoyo). Las que no tienen url no se muestran."""
-    return [s for s in SITE["socials"] if s.get("url") and (not group or s.get("group") == group)]
+    # Las de "apoyo" (Patreon, Substack) solo salen si su vía está en "activo" en content/apoyo.json
+    return [s for s in SITE["socials"] if s.get("url") and (not group or s.get("group") == group)
+            and (s.get("group") != "apoyo" or via_activa(s["name"].lower()))]
 
 
 def ext_link(s, cls=""):
@@ -581,7 +594,7 @@ COMPONENTES = {
     "stats": c_stats, "latest_id": c_latest_id, "latest_title": c_latest_title, "latest_poster": c_latest_poster,
     "latest_poster_img": c_latest_poster_img, "views_of": c_views_of,
     "team_cards": c_team_cards, "team_dialogs": c_team_dialogs, "team_full": c_team_full,
-    "support": c_support, "support_free": c_support_free, "why": c_why, "offers": c_offers,
+    "support": c_support, "newsletter": c_newsletter, "support_free": c_support_free, "why": c_why, "offers": c_offers,
     "offer_options": c_offer_options, "sponsors": c_sponsors, "sponsor_note": c_sponsor_note,
     "footer_socials": c_footer_socials, "footer_col": c_footer_col, "follow": c_follow, "same_as": c_same_as,
     "year": c_year, "today": c_today,
@@ -782,7 +795,7 @@ def topic_pages():
   <p class="lead b-narrow">Los debates de SOMA agrupados por tema. ¿Buscas algo concreto? En el <a href="/episodios/">archivo</a> puedes buscar cualquier palabra dentro de lo que se ha dicho en los programas.</p>
 </section>
 <section class="wrap section-tight"><ul class="topic-grid">{''.join(cards)}</ul></section>
-{partial("newsletter")}"""
+{c_newsletter()}"""
     pages.append(("/temas/", {"title": "Temas — SOMA", "description": "Debates de SOMA por temas: política, economía, relaciones, feminismo, religión y más.", "priority": "0.8"}, body, ""))
     return pages
 
@@ -852,7 +865,8 @@ def c_agenda(_=""):
     evs = upcoming_events()
     if not evs:
         return ('<div class="agenda-empty"><p class="lead">Ahora mismo no hay fechas anunciadas.</p>'
-                '<p class="b-small">Suscríbete a la newsletter y te avisaremos de las próximas grabaciones con público, directos y estrenos.</p></div>')
+                '<p class="b-small">' + ("Suscríbete a la newsletter y te avisaremos" if via_activa("substack") else "Síguenos en redes y te avisaremos")
+                + ' de las próximas grabaciones con público, directos y estrenos.</p></div>')
     items = []
     for start, ev in evs:
         kind = AGENDA_TYPES.get(ev.get("tipo", ""), "")

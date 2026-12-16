@@ -125,3 +125,16 @@
   src: url(/fonts/Inter-latin-8143a9.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/* Letras de reserva del propio dispositivo, ajustadas al ancho de las nuestras: el texto no salta al cargar.
+   Las terminadas en A son para Android (Noto Serif y Roboto). */
+@font-face { font-family: 'Cormorant FB'; font-style: normal; font-weight: 100 900; src: local('Georgia'); size-adjust: 88.9%; }
+@font-face { font-family: 'Cormorant FB'; font-style: italic; font-weight: 100 900; src: local('Georgia Italic'), local('Georgia-Italic'); size-adjust: 79.6%; }
+@font-face { font-family: 'Cormorant FBA'; font-style: normal; font-weight: 100 900; src: local('Noto Serif'), local('NotoSerif'); size-adjust: 82.9%; }
+@font-face { font-family: 'Cormorant FBA'; font-style: italic; font-weight: 100 900; src: local('Noto Serif Italic'), local('NotoSerif-Italic'); size-adjust: 77.2%; }
+@font-face { font-family: 'Cinzel FB'; font-style: normal; font-weight: 100 900; src: local('Georgia'); size-adjust: 123.4%; }
+@font-face { font-family: 'Cinzel FBA'; font-style: normal; font-weight: 100 900; src: local('Noto Serif'), local('NotoSerif'); size-adjust: 115.1%; }
+@font-face { font-family: 'Inter FB'; font-style: normal; font-weight: 100 500; src: local('Arial'), local('ArialMT'); size-adjust: 106%; }
+@font-face { font-family: 'Inter FB'; font-style: normal; font-weight: 600 900; src: local('Arial Bold'), local('Arial-BoldMT'); size-adjust: 101%; }
+@font-face { font-family: 'Inter FBA'; font-style: normal; font-weight: 100 500; src: local('Roboto'), local('Roboto Regular'), local('Roboto-Regular'); size-adjust: 106.7%; }
+@font-face { font-family: 'Inter FBA'; font-style: normal; font-weight: 600 900; src: local('Roboto Bold'), local('Roboto-Bold'); size-adjust: 107.4%; }

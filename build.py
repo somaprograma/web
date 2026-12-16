@@ -113,6 +113,11 @@ for _e in sorted(EPISODIOS, key=lambda e: (e.get("published") or "9999", e["id"]
         _e["published"], _e["approx"] = _vd["published"], False
 
 esc = html.escape
+try:
+    from PIL import Image  # opcional: portadas ligeras para el móvil
+except ImportError:
+    Image = None
+POSTERS_MD = {}
 
 # ---------- utilidades ----------
 
@@ -264,7 +269,7 @@ def c_archive(_=""):
     return f"""
 <div class="arch-tools" role="search">
   <label class="visually-hidden" for="arch-q">Buscar en el archivo</label>
-  <input id="arch-q" class="arch-q" type="search" placeholder="Busca un tema, un invitado o cualquier palabra…" autocomplete="off">
+  <input id="arch-q" class="arch-q" type="search" placeholder="Tema, invitado o palabra…" autocomplete="off">
   <div class="arch-row">
     <div class="chips" aria-label="Filtrar por formato">
       <button type="button" class="chip" data-filter-format="" aria-pressed="true">Todos</button>{chips}
@@ -334,6 +339,41 @@ def c_latest_poster(_=""):
     if e and (ROOT / "img" / "ep" / f"{e['id']}.jpg").exists():
         return f"/img/ep/{e['id']}.jpg"
     return "/img/mesa3.jpg"
+
+
+def poster_img(src):
+    """Portada del reproductor. En el móvil se sirve una versión ligera (WebP de 800 px) si Pillow está instalado."""
+    img = f'<img class="player-poster" src="{src}" alt="" width="1280" height="720" fetchpriority="high">'
+    if Image is None or not src.startswith("/img/ep-hd/"):
+        return img
+    md = "/img/ep-md/" + src.rsplit("/", 1)[1].replace(".jpg", ".webp")
+    POSTERS_MD[src] = md
+    return f'<picture><source media="(max-width: 600px)" type="image/webp" srcset="{md}">{img}</picture>'
+
+
+def write_posters_md():
+    """Crea en _site las portadas ligeras que han pedido las páginas."""
+    for src, md in POSTERS_MD.items():
+        out = OUT / md.lstrip("/")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(ROOT / src.lstrip("/")) as im:
+            im = im.convert("RGB")
+            im.thumbnail((800, 800))
+            im.save(out, "WEBP", quality=76, method=6)
+
+
+def c_latest_poster_img(_=""):
+    return poster_img(c_latest_poster())
+
+
+def c_views_of(arg):
+    """Visualizaciones de un vídeo (por id) o la suma de un formato de programa (p. ej. 1v5)."""
+    eps = [e for e in EPISODIOS if e["id"] == arg or (e.get("kind") == "programa" and e.get("format") == arg)]
+    n = sum((YT_LIVE.get("videos") or {}).get(e["id"], {}).get("views") and
+            int(YT_LIVE["videos"][e["id"]]["views"]) or int(e.get("views") or 0) for e in eps)
+    if not n:
+        raise ValueError(f"views_of: sin datos para {arg}")
+    return compact(n)
 
 
 def socials_html(pairs):
@@ -539,6 +579,7 @@ def c_today(_=""):
 COMPONENTES = {
     "episodes_latest": c_episodes_latest, "episodes_top": c_episodes_top, "archive": c_archive,
     "stats": c_stats, "latest_id": c_latest_id, "latest_title": c_latest_title, "latest_poster": c_latest_poster,
+    "latest_poster_img": c_latest_poster_img, "views_of": c_views_of,
     "team_cards": c_team_cards, "team_dialogs": c_team_dialogs, "team_full": c_team_full,
     "support": c_support, "support_free": c_support_free, "why": c_why, "offers": c_offers,
     "offer_options": c_offer_options, "sponsors": c_sponsors, "sponsor_note": c_sponsor_note,
@@ -574,7 +615,7 @@ def rich_description(text):
 def player_html(e):
     return (f'<div class="player ep-player" id="reproductor" data-id="{esc(e["id"])}" data-title="{esc(e["title"])}">'
             f'<button type="button" class="player-btn" aria-label="Reproducir: {esc(e["title"])}">'
-            f'<img class="player-poster" src="{thumb_hd(e["id"])}" alt="" width="1280" height="720" fetchpriority="high">'
+            f'{poster_img(thumb_hd(e["id"]))}'
             f'<span class="player-play" aria-hidden="true">{PLAY_SVG}</span></button></div>')
 
 
@@ -1010,6 +1051,8 @@ def build():
     for start, ev in upcoming_events():
         (OUT / "agenda").mkdir(exist_ok=True)
         (OUT / "agenda" / f"{event_slug(ev)}.ics").write_text(ics(ev, start), encoding="utf-8", newline="")
+
+    write_posters_md()
 
     # Índice de búsqueda en transcripciones (solo programas completos)
     idx = search_index()

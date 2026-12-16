@@ -11,9 +11,9 @@
   --faint: #8F8A80;
   --line: rgba(201, 162, 74, 0.22);
   --line-strong: rgba(201, 162, 74, 0.35);
-  --serif: 'Cormorant Garamond', Georgia, serif;
-  --caps: 'Cinzel', Georgia, serif;
-  --sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --serif: 'Cormorant Garamond', 'Cormorant FB', 'Cormorant FBA', Georgia, serif;
+  --caps: 'Cinzel', 'Cinzel FB', 'Cinzel FBA', Georgia, serif;
+  --sans: 'Inter', 'Inter FB', 'Inter FBA', system-ui, -apple-system, sans-serif;
   --pad: clamp(20px, 4vw, 48px);
 }
 

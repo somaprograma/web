@@ -317,3 +317,19 @@ mark { background: rgba(227, 199, 126, .28); color: var(--title); border-radius:
 .adm-table td:last-child, .adm-table th:last-child { text-align: right; }
 .adm-table td a { overflow-wrap: anywhere; }
 @media (max-width: 560px) { .adm-row { grid-template-columns: 1fr; gap: 0; } .adm-date { margin-left: 0; width: 100%; } }
+
+/* ---------- Ajustes de móvil ---------- */
+/* Cifras de altura completa: con las antiguas, el 1 de «1 contra 5» parecía una I */
+body { font-variant-numeric: lining-nums; }
+.page-title, .ep-title, .dossier-block, .b-ep-title { overflow-wrap: break-word; }
+.dossier-block, .dossier-block .b-stats > *, .dossier-block .b-why > * { min-width: 0; }
+.privacy summary { padding-block: 10px; line-height: 1.4; }
+@media (max-width: 700px) {
+  /* Enlaces del pie y de «Estás en» más fáciles de pulsar con el dedo */
+  .footer-cols div { gap: 0; }
+  .footer-cols a { padding-block: 9px; }
+  .crumbs a { padding-block: 10px; }
+}
+/* La etiqueta no queda sangrada cuando pasa a la línea siguiente */
+@media (max-width: 700px) { .b-badge { margin-left: 0; } }
+.ep, .ep * { overflow-wrap: anywhere; }

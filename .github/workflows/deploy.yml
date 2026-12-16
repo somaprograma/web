@@ -33,6 +33,9 @@ jobs:
           python-version: '3.12'
       - id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Pillow (portadas ligeras para el móvil)
+        continue-on-error: true
+        run: pip install --quiet pillow==13.0.0
       - name: Generar la web
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}

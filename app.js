@@ -489,7 +489,7 @@
         li.appendChild(bar); li.appendChild(txt); li.appendChild(n); li.appendChild(b); vList.appendChild(li);
       });
     };
-    rpc('temas_votacion').then(draw).catch(function () { vStatus.textContent = 'La votación no está disponible ahora mismo.'; });
+    rpc('temas_votacion').then(function (rows) { vStatus.textContent = ''; draw(rows); }).catch(function () { vStatus.textContent = 'La votación no está disponible ahora mismo.'; });
   }
 
   // ---------- 9. Contador de visitas anónimo ----------

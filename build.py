@@ -131,6 +131,83 @@ def compact(n):
     return str(n)
 
 
+# ---------- SEO ----------
+SIGLAS = {"IA", "OF", "SOMA", "LGTBI", "LGBTI", "ONG", "UE", "EEUU", "PSOE", "PP", "VOX", "ADN", "OTAN", "ONU", "CIS",
+          "PIB", "IVA", "IRPF", "TV", "DJ", "EE", "UU", "TDAH", "TEA", "ETA", "IRA", "USA", "UK", "CEO", "IVE"}
+EMOJI_RE = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u200b-\u200f\u2060-\u206f\ufe0f]")
+
+
+def clean_title(t):
+    """Título para buscadores e IA: sin símbolos de numeración (‡7, ★3, #8), menciones ni emojis, y sin mayúsculas gritadas."""
+    t = re.sub(r"[‡★]\s*\d*", "", t)
+    t = re.sub(r"^\s*#\d+\s*", "", t)
+    t = re.sub(r"\s*@(\w+)", lambda m: "" if m.group(1).lower() in TEAM_HANDLES else
+               " " + (handle_name(m.group(1)) or re.sub(r"(?i)(\d+|ytb|oficial)$", "", m.group(1))), t)
+    t = sin_gritos(EMOJI_RE.sub("", t)).strip()
+    # Mayúscula al principio, tras «|» y en la pregunta que sigue a dos puntos (en español, tras «:» va minúscula)
+    t = re.sub(r"(^[\"“]?[¿¡]?|\|\s*[\"“]?[¿¡]?|:\s*[\"“]?[¿¡])([a-záéíóúüñàèòïç])", lambda m: m.group(1) + m.group(2).upper(), t)
+    return re.sub(r"\s+", " ", t).strip(" |·-")
+
+
+NOMBRES = {"onlyfans": "OnlyFans", "youtube": "YouTube", "tiktok": "TikTok", "instagram": "Instagram", "españa": "España",
+           "europa": "Europa", "cataluña": "Cataluña", "catalunya": "Catalunya", "soma": "SOMA", "occidente": "Occidente",
+           "yassine": "Yassine", "roma gallardo": "Roma Gallardo", "carles tamayo": "Carles Tamayo", "willyrex": "Willyrex",
+           "eduardo garzon": "Eduardo Garzón", "garzon": "Garzón"}
+
+
+TEAM_HANDLES = {u.rstrip("/").rsplit("/", 1)[-1].lstrip("@").lower()
+                for m in load("content/equipo.json", []) for _, u in m.get("socials", [])} | {"somaprograma"}
+
+
+def handle_name(handle):
+    """@JuanSotoIvarsYtb → «Juan Soto Ivars» si es un invitado conocido; si no, nada."""
+    h = handle.lower()
+    for g in INVITADOS:
+        if any(a.replace(" ", "").lower() in h for a in [g["name"]] + g.get("match", []) if len(a) > 5):
+            return g["name"]
+    return ""
+
+
+def sin_gritos(t):
+    """Pasa a minúsculas las palabras escritas enteras en mayúsculas (salvo siglas) y recupera los nombres propios."""
+    t = re.sub(r"\b[A-ZÁÉÍÓÚÜÑÀÈÒÏÇ]{2,}\b", lambda m: m.group(0) if m.group(0) in SIGLAS else m.group(0).lower(), t)
+    t = re.sub(r"(?<=[a-záéíóúüñ] )[AYOEU](?= [a-záéíóúüñ])", lambda m: m.group(0).lower(), t)
+    nombres = dict(NOMBRES)
+    for g in INVITADOS:  # «SILVIA ORRIOLS» → «Silvia Orriols»
+        for alias in [g["name"]] + g.get("match", []):
+            if " " in alias:
+                nombres[alias.lower()] = alias
+    pat = r"\b(" + "|".join(re.escape(k) for k in sorted(nombres, key=len, reverse=True)) + r")\b"
+    return re.sub(pat, lambda m: nombres.get(m.group(0).lower(), m.group(0)) if m.group(0).islower() or m.group(0).isupper()
+                  or m.group(0).lower() == "soma" else m.group(0), t, flags=re.I)
+
+
+def clean_text(desc):
+    """Descripción de YouTube sin enlaces, menciones, hashtags ni emojis, en una sola línea."""
+    lines = []
+    for ln in (desc or "").splitlines():
+        ln = sin_gritos(EMOJI_RE.sub("", re.sub(r"https?://\S+|[@#]\w+", "", ln))).strip(" -–·|👉:")
+        if len(ln) > 3:
+            lines.append(ln)
+    text = re.sub(r"\s+", " ", " ".join(lines)).strip()
+    return text[:1].upper() + text[1:]
+
+
+def cut(text, n=155):
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def ld_script(obj):
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def crumbs_ld(*items):
+    """Migas de pan para Google: [(nombre, url), …] empezando por la portada."""
+    items = (("Inicio", "/"),) + items
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": n, "item": BASE_URL + u} for i, (n, u) in enumerate(items)]}
+
+
 def fecha(iso, approx=False):
     if not iso:
         return ""
@@ -674,8 +751,17 @@ def episode_page(e):
     facts = [x for x in [fecha(e.get("published"), e.get("approx")), duracion(e.get("seconds")),
                          f'<span data-views="{esc(e["id"])}">{compact(e.get("views"))}</span> visualizaciones' if e.get("views") else ""] if x]
     desc = vd.get("description") or ""
-    short = re.sub(r"\s+", " ", desc.split("\n\n")[0]).strip()
-    meta_desc = (short[:155].rsplit(" ", 1)[0] + "…") if len(short) > 158 else (short or f"{e['title']} — un debate de SOMA.")
+    ct = clean_title(e["title"])
+    guests = [g["name"] for g in ep_guests(e)]
+    texto = clean_text(desc)
+    if len(texto) >= 70:
+        meta_desc = cut(texto)
+    else:  # sin descripción útil en YouTube: se escribe una con lo que sabemos
+        dur_txt = f" ({duracion(e.get('seconds'))})" if e.get("seconds") else ""
+        extra = (" Míralo entero, con capítulos y transcripción." if vd.get("transcript")
+                 else " Un momento de SOMA, el programa de debates entre posturas opuestas.")
+        meta_desc = cut(f"{ct}{'' if ct[-1:] in '.?!' else '.'} {fmt} de SOMA{' con ' + ' y '.join(guests) if guests else ''}"
+                        f"{dur_txt}.{extra}", 160)
 
     chapters = vd.get("chapters") or []
     chap_html = ""
@@ -729,13 +815,15 @@ def episode_page(e):
 </article>"""
 
     ld = {
-        "@context": "https://schema.org", "@type": "VideoObject", "name": e["title"],
-        "description": (desc or e["title"])[:4900],
+        "@context": "https://schema.org", "@type": "VideoObject", "name": ct,
+        "description": (texto if len(texto) >= 70 else meta_desc)[:4900],
         "thumbnailUrl": [BASE_URL + thumb(e["id"]), f"https://i.ytimg.com/vi/{e['id']}/hqdefault.jpg"],
         "uploadDate": e.get("published") or None, "duration": iso_duration(e.get("seconds")),
         "embedUrl": f"https://www.youtube-nocookie.com/embed/{e['id']}", "url": BASE_URL + ep_url(e),
         "publisher": {"@type": "Organization", "name": "SOMA", "logo": {"@type": "ImageObject", "url": BASE_URL + "/img/emblem.png"}},
-        "inLanguage": "es",
+        "inLanguage": "es", "isFamilyFriendly": True,
+        "keywords": ", ".join([t["name"] for t in ep_topics(e)] + guests) or None,
+        "actor": [{"@type": "Person", "name": n} for n in guests] or None,
     }
     if e.get("views"):
         ld["interactionStatistic"] = {"@type": "InteractionCounter", "interactionType": {"@type": "WatchAction"}, "userInteractionCount": e["views"]}
@@ -745,8 +833,8 @@ def episode_page(e):
                           "url": f"{BASE_URL}{ep_url(e)}?t={s}"} for (s, t), end in zip(chapters, ends)]
     ld = {k: v for k, v in ld.items() if v is not None}
     ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
-    head = f'<script type="application/ld+json">{ld_json}</script>'
-    meta = {"title": f"{e['title']} — SOMA", "description": meta_desc,
+    head = f'<script type="application/ld+json">{ld_json}</script>' + ld_script(crumbs_ld(("Episodios", "/episodios/"), (ct, ep_url(e))))
+    meta = {"title": f"{ct} — SOMA" if len(ct) <= 58 else ct, "description": meta_desc, "lastmod": e.get("published"),
             "priority": "0.7" if is_prog else "0.4", "og_type": "video.other"}
     if (ROOT / "img" / "ep-hd" / f"{e['id']}.jpg").exists():
         meta["image"], meta["image_w"], meta["image_h"] = f"/img/ep-hd/{e['id']}.jpg", "1280", "720"
@@ -787,8 +875,9 @@ def topic_pages():
   <h2 class="b-sub topic-sub">Programas</h2>{list_page_cards(sorted(progs, key=lambda x: -(x.get('views') or 0)))}
   {clips_html}
 </section>"""
-        pages.append((f"/temas/{t['id']}/", {"title": f"Debates sobre {t['name'].lower()} — SOMA",
-                                              "description": t.get("intro") or f"Todos los debates de SOMA sobre {t['name'].lower()}."}, body, ""))
+        pages.append((f"/temas/{t['id']}/", {"title": f"Debates sobre {t['name'].lower()} — SOMA", "lastmod": last_date(progs + clips),
+                                              "description": t.get("intro") or f"Todos los debates de SOMA sobre {t['name'].lower()}."}, body,
+                       ld_script(crumbs_ld(("Temas", "/temas/"), (t["name"], f"/temas/{t['id']}/")))))
     body = f"""<section class="wrap page-hero">
   <p class="b-label">Explora</p>
   <h1 class="page-title">Temas</h1>
@@ -816,15 +905,24 @@ def guest_pages():
   {f'<div class="socials">{links}</div>' if links else ''}
 </section>
 <section class="wrap section-tight">{list_page_cards(eps)}</section>"""
-        pages.append((f"/invitados/{g['slug']}/", {"title": f"{g['name']} en SOMA",
-                                                    "description": f"Debates y entrevistas de {g['name']} en SOMA."}, body, ""))
+        person = {"@context": "https://schema.org", "@type": "ProfilePage", "url": f"{BASE_URL}/invitados/{g['slug']}/",
+                  "mainEntity": {"@type": "Person", "name": g["name"], "jobTitle": g.get("role") or None,
+                                 "sameAs": [u for _, u in g.get("links", [])] or None}}
+        person["mainEntity"] = {k: v for k, v in person["mainEntity"].items() if v}
+        titulos = ", ".join(f"«{cut(clean_title(x['title']), 60)}»" for x in eps[:2])
+        pages.append((f"/invitados/{g['slug']}/", {"title": f"{g['name']} en SOMA: debates y entrevistas", "lastmod": last_date(eps),
+                                                    "description": cut(f"{g['name']}{', ' + g['role'].lower() if g.get('role') else ''}, en SOMA: {titulos}. "
+                                                                       "Vídeos completos, capítulos y transcripción.", 160)}, body,
+                       person and ld_script(person) + ld_script(crumbs_ld(("Invitados", "/invitados/"), (g["name"], f"/invitados/{g['slug']}/")))))
     body = f"""<section class="wrap page-hero">
   <p class="b-label">Han pasado por la mesa</p>
   <h1 class="page-title">Invitados</h1>
   <p class="lead b-narrow">Quienes se han sentado a defender su postura en SOMA. ¿Quieres ser el siguiente? <a href="/participa/">Apúntate</a>.</p>
 </section>
 <section class="wrap section-tight"><ul class="topic-grid">{''.join(cards)}</ul></section>"""
-    pages.append(("/invitados/", {"title": "Invitados — SOMA", "description": "Todos los invitados que han debatido en SOMA.", "priority": "0.7"}, body, ""))
+    pages.append(("/invitados/", {"title": "Invitados — SOMA", "priority": "0.7", "lastmod": last_date(EPISODIOS),
+                                  "description": cut("Economistas, científicos, periodistas y políticos que han debatido en SOMA: "
+                                                     + ", ".join(g["name"] for g in INVITADOS[:5]) + " y más.", 160)}, body, ""))
     return pages
 
 
@@ -902,6 +1000,63 @@ def c_counts(what):
             "horas": str(round(sum(e.get("seconds") or 0 for e in progs) / 3600)),
             "invitados": str(sum(1 for g in INVITADOS if GUEST_EPS[g["slug"]])),
             "transcritos": str(sum(1 for e in progs if VIDEO_DATA.get(e["id"], {}).get("transcript")))}.get(what.strip(), "")
+
+
+def last_date(eps):
+    return max((e.get("published") or "" for e in eps), default="") or None
+
+
+INDEXNOW_KEY = (ROOT / "indexnow.key").read_text(encoding="utf-8").strip() if (ROOT / "indexnow.key").exists() else ""
+
+
+def c_site_ld(_=""):
+    """Datos de SOMA para Google y las IA: organización, fundadores y sitio web."""
+    team = load("content/equipo.json", [])
+    org = {"@type": "Organization", "@id": BASE_URL + "/#org", "name": "SOMA", "alternateName": ["SOMA programa", "Programa SOMA"],
+           "url": BASE_URL + "/", "logo": BASE_URL + "/img/emblem.png", "email": SITE["email"], "foundingDate": SITE["founded"],
+           "description": "Programa de debate en YouTube y pódcast en español que enfrenta posturas opuestas sin filtros, "
+                          "en formatos como 1 contra 5, cara a cara y entrevistas.",
+           "founder": [{"@type": "Person", "name": m["name"], "jobTitle": m.get("role"),
+                        "sameAs": [u for _, u in m.get("socials", [])]} for m in team],
+           "sameAs": [s["url"] for s in socials_in("")],
+           "knowsAbout": [t["name"] for t in TEMAS]}
+    web = {"@type": "WebSite", "@id": BASE_URL + "/#web", "name": "SOMA", "url": BASE_URL + "/", "inLanguage": "es",
+           "publisher": {"@id": BASE_URL + "/#org"}}
+    return json.dumps({"@context": "https://schema.org", "@graph": [org, web]}, ensure_ascii=False).replace("</", "<\\/")
+
+
+COMPONENTES["site_ld"] = c_site_ld
+
+
+def llms_txt():
+    """Resumen de la web para asistentes de IA (formato llms.txt)."""
+    progs = [e for e in EPISODIOS if e.get("kind") == "programa"]
+    team = load("content/equipo.json", [])
+    out = [f"# SOMA", "", "> SOMA es un programa de debate en español (YouTube y pódcast) creado en julio de 2025. Enfrenta posturas opuestas "
+           "sin filtros: su formato principal, «1 contra 5», sienta a un invitado frente a cinco personas que piensan lo contrario.",
+           "", "Datos clave:",
+           f"- Fundadores y conductores: " + "; ".join(f"{m['name']} ({m['role'].lower()})" for m in team),
+           f"- Formatos: 1 contra 5, cara a cara, entrevistas y especiales",
+           f"- {len(progs)} programas completos publicados; el último, el {fecha_es(last_date(progs) or '')}",
+           f"- Canal de YouTube: https://www.youtube.com/@{SITE['youtube_handle']}",
+           f"- Contacto: {SITE['email']}",
+           "- Cada página de episodio incluye capítulos y la transcripción completa de lo que se dijo.",
+           "", "## Secciones",
+           f"- [Todos los episodios]({BASE_URL}/episodios/): archivo con buscador dentro de las transcripciones",
+           f"- [Temas]({BASE_URL}/temas/): debates agrupados por tema",
+           f"- [Invitados]({BASE_URL}/invitados/): quién ha pasado por SOMA",
+           f"- [Quiénes somos]({BASE_URL}/equipo/)",
+           f"- [Prensa]({BASE_URL}/prensa/): descripción, cifras y preguntas frecuentes",
+           f"- [Participa]({BASE_URL}/participa/): cómo ser invitado o proponer un tema",
+           f"- [Patrocinio]({BASE_URL}/patrocinio/)",
+           "", "## Programas completos"]
+    for e in sorted(progs, key=lambda x: x.get("published") or "", reverse=True):
+        who = ", ".join(g["name"] for g in ep_guests(e))
+        about = ", ".join(t["name"] for t in ep_topics(e))
+        bits = [x for x in [e.get("published"), FORMAT_NAMES.get(e.get("format") or ""), who and f"con {who}", about and f"temas: {about}"] if x]
+        out.append(f"- [{clean_title(e['title'])}]({BASE_URL}{ep_url(e)}): {'; '.join(bits)}")
+    out += ["", "## Temas"] + [f"- [{t['name']}]({BASE_URL}/temas/{t['id']}/)" for t in TEMAS]
+    return "\n".join(x for x in out if x != "> ") + "\n"
 
 
 def search_index():
@@ -1046,7 +1201,8 @@ def build():
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(page_html, encoding="utf-8")
         if url != "/404.html" and "noindex" not in ctx["robots"]:
-            pages.append((url, meta.get("priority", "0.6")))
+            lastmod = meta.get("lastmod") or (last_date(EPISODIOS) if url in ("/", "/episodios/") else None)
+            pages.append((url, meta.get("priority", "0.6"), lastmod))
 
     for path in sorted((SRC / "pages").glob("*.html")):
         meta, body = parse_page(path)
@@ -1072,8 +1228,9 @@ def build():
     idx = search_index()
     (OUT / "data" / "busqueda.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    today = dt.date.today().isoformat()
-    urls = "".join(f"  <url><loc>{BASE_URL}{u}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>\n" for u, p in pages)
+    # lastmod solo donde sabemos de verdad cuándo cambió (fecha del episodio más reciente de la página)
+    urls = "".join(f"  <url><loc>{BASE_URL}{u}</loc>{f'<lastmod>{m}</lastmod>' if m else ''}<priority>{p}</priority></url>\n"
+                   for u, p, m in pages)
     (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n", encoding="utf-8")
     expires = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=365)).strftime("%Y-%m-%dT00:00:00Z")
@@ -1082,6 +1239,9 @@ def build():
         f"Contact: mailto:{SITE['email']}\nExpires: {expires}\nPreferred-Languages: es, en\n"
         f"Canonical: {BASE_URL}/.well-known/security.txt\nPolicy: {BASE_URL}/privacidad/#seguridad\n", encoding="utf-8")
     (OUT / ".nojekyll").write_text("", encoding="utf-8")
+    (OUT / "llms.txt").write_text(llms_txt(), encoding="utf-8")
+    if INDEXNOW_KEY:
+        (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     print(f"Web generada en {OUT} · {len(pages)} páginas indexables · {len(EPISODIOS)} vídeos · "
           f"{len(idx)} programas en el buscador · {BASE_URL}")
 

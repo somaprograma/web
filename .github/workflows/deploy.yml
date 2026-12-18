@@ -36,6 +36,9 @@ jobs:
       - name: Pillow (portadas ligeras para el móvil)
         continue-on-error: true
         run: pip install --quiet pillow==13.0.0
+      - name: Guardar el sitemap publicado (para IndexNow)
+        continue-on-error: true
+        run: python scripts/indexnow.py antes
       - name: Generar la web
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
@@ -63,3 +66,7 @@ jobs:
       - id: reintento
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Avisar a Bing de las páginas nuevas (IndexNow)
+        if: steps.deployment.outcome == 'success' || steps.reintento.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/indexnow.py despues

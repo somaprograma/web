@@ -333,3 +333,6 @@ body { font-variant-numeric: lining-nums; }
 /* La etiqueta no queda sangrada cuando pasa a la línea siguiente */
 @media (max-width: 700px) { .b-badge { margin-left: 0; } }
 .ep, .ep * { overflow-wrap: anywhere; }
+.faq { margin: 0; max-width: 760px; }
+.faq dt { margin-top: 20px; font-weight: 600; color: var(--title); }
+.faq dd { margin: 6px 0 0; color: var(--soft); }

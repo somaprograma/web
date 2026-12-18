@@ -8,3 +8,4 @@ TRABAJO-NOCTURNO.md
 __pycache__/
 
 _sitemap_previo.xml
+*.code-workspace

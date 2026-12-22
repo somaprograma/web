@@ -252,6 +252,28 @@ class Navegador(unittest.TestCase):
         self.assertTrue(args["p_publicar"] and "612" in args["p_subtitulos"])
         self.assertEqual(args["p_datos"], {"titulo": "", "resumen": "Resumen nuevo", "visible": True, "transcripcion": True, "destacado": False, "conservar": False})
 
+    def test_panel_lee_el_borrador_del_editor(self):
+        borrador = json.loads((RAIZ / "integracion/ejemplo.json").read_text(encoding="utf-8"))
+        p = self.entrar()
+        p.locator("[data-tab=episodios]").click()
+        p.wait_for_selector("#ep-q")
+        p.locator(".adm-item summary").first.click()
+        p.on("dialog", lambda d: d.accept())
+        cargar = lambda b: p.locator(".adm-form input[type=file]").set_input_files({"name": "borrador.json", "mimeType": "application/json", "buffer": json.dumps(b).encode()})
+        borrador["participantes"][0]["cesion_firmada"] = False
+        cargar(borrador)
+        self.esperar(lambda: "falta la cesión" in p.locator(".adm-form [role=status]").inner_text())
+        p.get_by_role("button", name="Publicar en la web").click()
+        self.esperar(lambda: "No se puede publicar" in p.locator("#adm-status").inner_text())
+        self.assertNotIn("panel_episodio_guardar", dict(self.srv.llamadas))
+        borrador["participantes"][0]["cesion_firmada"] = True
+        cargar(borrador)
+        self.esperar(lambda: "revisado por Editora Ejemplo" in p.locator(".adm-form [role=status]").inner_text())
+        p.get_by_role("button", name="Publicar en la web").click()
+        self.esperar(lambda: p.locator("#adm-status").inner_text().startswith("Publicado"))
+        args = dict(self.srv.llamadas)["panel_episodio_guardar"]
+        self.assertEqual((args["p_datos"]["titulo"], args["p_subtitulos"]), (borrador["titulo"], borrador["transcripcion"]["srt"]))
+
     def test_panel_no_funciona_dentro_de_otra_web(self):
         p = self.abrir("/__otra-web", 1280)
         self.esperar(lambda: len(p.frames) > 1 and p.frames[1].url.endswith("/admin/") and p.frames[1].evaluate("document.readyState") == "complete"

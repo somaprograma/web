@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://somaprograma.com/esquemas/episodio-web/1",
+  "title": "Borrador de un episodio para la web de SOMA",
+  "description": "Lo crea el sistema de edición y lo lee el panel de la web. Ver integracion/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["esquema", "version", "ref", "revision", "generado", "duracion_s", "titulo", "resumen", "participantes", "capitulos", "transcripcion", "exclusiones", "estado"],
+  "properties": {
+    "esquema": { "const": "soma.episodio-web" },
+    "version": { "const": 1 },
+    "ref": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,79}$", "description": "Nombre fijo del episodio en el editor. No cambia entre revisiones." },
+    "revision": { "type": "integer", "minimum": 1, "description": "Sube uno cada vez que se vuelve a exportar." },
+    "generado": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})$" },
+    "duracion_s": { "type": "integer", "minimum": 1, "description": "Duración del vídeo final. Todos los tiempos de este archivo son del vídeo final." },
+    "titulo": { "type": "string", "minLength": 3, "maxLength": 160 },
+    "titulos_alternativos": { "type": "array", "maxItems": 5, "items": { "type": "string", "maxLength": 160 } },
+    "resumen": { "type": "string", "maxLength": 600 },
+    "formato": { "enum": ["1v5", "1v1", "entrevista", "especial"] },
+    "temas": { "type": "array", "maxItems": 5, "items": { "type": "string", "pattern": "^[a-z-]{2,40}$" }, "description": "Ids de content/temas.json" },
+    "etiquetas": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 60 } },
+    "participantes": {
+      "type": "array", "minItems": 1, "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["nombre", "papel", "cesion_firmada"],
+        "properties": {
+          "nombre": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "descripcion": { "type": "string", "maxLength": 120 },
+          "papel": { "enum": ["presentador", "invitado", "debatiente"] },
+          "cesion_firmada": { "type": "boolean", "description": "Cesión de imagen firmada. Sin ella no se puede publicar." }
+        }
+      }
+    },
+    "capitulos": {
+      "type": "array", "maxItems": 80,
+      "items": { "type": "object", "additionalProperties": false, "required": ["t_s", "titulo"], "properties": { "t_s": { "type": "integer", "minimum": 0 }, "titulo": { "type": "string", "minLength": 2, "maxLength": 140 } } }
+    },
+    "transcripcion": {
+      "type": "object", "additionalProperties": false, "required": ["srt"],
+      "properties": {
+        "srt": { "type": "string", "maxLength": 900000, "description": "Subtítulos del vídeo final, en formato .srt" },
+        "idioma": { "enum": ["es", "ca"] }
+      }
+    },
+    "fragmentos": {
+      "type": "array", "maxItems": 30, "description": "Momentos destacados, para reels o citas",
+      "items": { "type": "object", "additionalProperties": false, "required": ["t_ini_s", "t_fin_s", "titulo"], "properties": { "t_ini_s": { "type": "integer", "minimum": 0 }, "t_fin_s": { "type": "integer", "minimum": 1 }, "titulo": { "type": "string", "maxLength": 160 } } }
+    },
+    "imagenes": {
+      "type": "array", "maxItems": 20, "description": "Solo nombre y huella: los archivos no viajan aquí",
+      "items": { "type": "object", "additionalProperties": false, "required": ["archivo", "sha256", "uso", "derechos"], "properties": { "archivo": { "type": "string", "pattern": "^[\\w. -]{1,120}$" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "uso": { "enum": ["miniatura", "foto"] }, "derechos": { "enum": ["propia", "cedida", "licencia"] }, "credito": { "type": "string", "maxLength": 120 } } }
+    },
+    "redes": {
+      "type": "array", "maxItems": 20, "description": "Propuestas de texto. La web no publica en redes.",
+      "items": { "type": "object", "additionalProperties": false, "required": ["red", "texto"], "properties": { "red": { "type": "string", "maxLength": 30 }, "texto": { "type": "string", "maxLength": 2200 } } }
+    },
+    "patrocinio": {
+      "type": "array", "maxItems": 10,
+      "items": { "type": "object", "additionalProperties": false, "required": ["marca", "tipo"], "properties": { "marca": { "type": "string", "maxLength": 80 }, "tipo": { "enum": ["mencion", "segmento", "episodio"] }, "t_ini_s": { "type": "integer", "minimum": 0 }, "url": { "type": "string", "pattern": "^https://\\S+$" } } }
+    },
+    "exclusiones": {
+      "type": "array", "maxItems": 500,
+      "description": "Lo que se decidió quitar, sin decir qué es: número de palabras y huella de la frase. Sirve para comprobar que no se ha colado en ningún texto.",
+      "items": { "type": "object", "additionalProperties": false, "required": ["palabras", "huella"], "properties": { "palabras": { "type": "integer", "minimum": 2, "maximum": 60 }, "huella": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } }
+    },
+    "estado": { "enum": ["generado", "revisado"], "description": "generado: lo ha escrito la máquina. revisado: lo ha leído una persona. «Publicado» solo lo decide el panel." },
+    "revisado_por": { "type": "string", "maxLength": 80 }
+  }
+}

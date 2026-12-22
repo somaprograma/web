@@ -1,5 +1,7 @@
 name: Publicar web
 # Genera la web con build.py y la publica en GitHub Pages.
+# Volver a una versión anterior: Actions → Publicar web → Run workflow → «version» = el código del commit (y congelar, ver abajo).
+# Congelar la web: Settings → Secrets and variables → Actions → Variables → WEB_CONGELADA = 1. Solo se publica a mano.
 on:
   push:
     branches: [main]
@@ -7,42 +9,69 @@ on:
     workflows: ['Datos de YouTube']
     types: [completed]
   schedule:
-    - cron: '41 */3 * * *'   # cada 3 horas: recoge las fechas de la agenda del panel
+    - cron: '41 */3 * * *'   # cada 3 horas: recoge lo que se publica en el panel (agenda y episodios)
   workflow_dispatch:
+    inputs:
+      version:
+        description: Versión a publicar (vacío = la última)
+        default: ''
+      sin_panel:
+        description: Publicar aunque Supabase no responda (usa los últimos datos guardados)
+        type: boolean
+        default: false
+      aceptar_bajas:
+        description: Aceptar que desaparezcan muchas páginas
+        type: boolean
+        default: false
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false   # una publicación empezada se deja terminar
 jobs:
+  pruebas:
+    if: github.event_name == 'push' && vars.WEB_CONGELADA != '1'
+    uses: ./.github/workflows/pruebas.yml
+
   deploy:
+    needs: pruebas
+    # Los cambios de código pasan antes las pruebas. Las renovaciones automáticas solo cambian datos: las vigila comprobar_sitio.py
+    if: >-
+      !cancelled() && (needs.pruebas.result == 'success' || needs.pruebas.result == 'skipped')
+      && (vars.WEB_CONGELADA != '1' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.reintento.outputs.page_url }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ inputs.version || 'main' }}
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - id: pages
-        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - name: Pillow (portadas ligeras para el móvil)
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Portadas ligeras para el móvil (Pillow)
         continue-on-error: true
-        run: pip install --quiet pillow==13.0.0
-      - name: Guardar el sitemap publicado (para IndexNow)
+        run: pip install --quiet --require-hashes -r scripts/requirements.txt
+      - name: Lo que ha decidido el equipo en el panel
+        run: test ! -f scripts/panel.py || python scripts/panel.py   # las versiones de antes de 2027 no lo tienen
+        env:
+          SIN_PANEL: ${{ inputs.sin_panel }}
+      - name: Guardar el sitemap publicado (para comparar y para IndexNow)
         continue-on-error: true
         run: python scripts/indexnow.py antes
       - name: Generar la web
+        run: python build.py
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
-        run: python build.py
       - name: PDF del dosier para marcas
         continue-on-error: true
         run: |
@@ -50,22 +79,24 @@ jobs:
           sleep 2
           google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer \
             --virtual-time-budget=5000 --print-to-pdf=_site/dossier/soma-dossier.pdf http://localhost:8765/dossier/
-          ls -la _site/dossier/
-      - name: Comprobar enlaces internos
-        run: python scripts/check_links.py
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - name: Última comprobación antes de publicar
+        run: if [ -f scripts/comprobar_sitio.py ]; then python scripts/comprobar_sitio.py; else python scripts/check_links.py; fi
+        env:
+          ACEPTAR_BAJAS: ${{ inputs.aceptar_bajas }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
+          include-hidden-files: true   # sin esto se pierden .well-known/security.txt y .nojekyll
       - id: deployment
         continue-on-error: true
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       # A veces GitHub tarda en ver el paquete recién subido ("No artifacts named github-pages"): se espera y se repite.
       - name: Esperar antes de reintentar
         if: steps.deployment.outcome == 'failure'
         run: sleep 45
       - id: reintento
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Avisar a Bing de las páginas nuevas (IndexNow)
         if: steps.deployment.outcome == 'success' || steps.reintento.outcome == 'success'
         continue-on-error: true

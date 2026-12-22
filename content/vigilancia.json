@@ -1,0 +1,14 @@
+{
+  "_ayuda": "Registros DNS que debe tener somaprograma.com. scripts/vigilar.py avisa si cambian. Si los cambiáis a propósito (otro correo, otro alojamiento), actualizad esta lista.",
+  "exactos": {
+    "A": ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"],
+    "MX": ["10 mx.zoho.eu", "20 mx2.zoho.eu", "50 mx3.zoho.eu"],
+    "NS": ["ns-cloud-e1.googledomains.com", "ns-cloud-e2.googledomains.com", "ns-cloud-e3.googledomains.com", "ns-cloud-e4.googledomains.com"]
+  },
+  "contienen": {
+    "@": "include:zohomail.eu",
+    "_dmarc": "v=dmarc1",
+    "zmail._domainkey": "p=",
+    "resend._domainkey": "p="
+  }
+}

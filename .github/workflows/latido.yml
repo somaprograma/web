@@ -1,0 +1,35 @@
+name: Latido
+# Cada hora comprueba que la web y los formularios funcionan. La visita evita además que Supabase pause el proyecto gratuito.
+# Si algo falla termina en rojo y GitHub manda un correo: uno por problema, y otro al día si sigue.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: latido
+jobs:
+  latido:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vigilancia
+          key: vigilancia-${{ github.run_id }}
+          restore-keys: vigilancia-
+      - id: mirar
+        continue-on-error: true
+        run: python3 scripts/vigilar.py rapido
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always()
+        with:
+          path: .vigilancia
+          key: vigilancia-${{ github.run_id }}
+      - if: steps.mirar.outcome == 'failure'
+        run: |
+          echo "::error::La web o los formularios no funcionan bien. Mira el paso anterior y el manual de emergencia."
+          exit 1

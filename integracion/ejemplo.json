@@ -1,0 +1,87 @@
+{
+ "esquema": "soma.episodio-web",
+ "version": 1,
+ "ref": "99-debate-inventado",
+ "revision": 2,
+ "generado": "2027-01-15T10:00:00+01:00",
+ "duracion_s": 605,
+ "titulo": "1 inventado contra 5 imaginarios: ¿existe este debate?",
+ "titulos_alternativos": [
+  "El debate que nunca se grabó"
+ ],
+ "resumen": "Ejemplo de borrador para probar el paso del editor a la web. Las personas y las frases son inventadas.",
+ "formato": "1v5",
+ "temas": [
+  "moral"
+ ],
+ "etiquetas": [
+  "ejemplo"
+ ],
+ "participantes": [
+  {
+   "nombre": "Persona Ejemplo",
+   "descripcion": "Invitada inventada",
+   "papel": "invitado",
+   "cesion_firmada": true
+  },
+  {
+   "nombre": "Presentador Ejemplo",
+   "papel": "presentador",
+   "cesion_firmada": true
+  }
+ ],
+ "capitulos": [
+  {
+   "t_s": 0,
+   "titulo": "Presentación"
+  },
+  {
+   "t_s": 120,
+   "titulo": "Primer asalto"
+  },
+  {
+   "t_s": 420,
+   "titulo": "Conclusiones"
+  }
+ ],
+ "transcripcion": {
+  "srt": "1\n00:00:00,000 --> 00:00:08,000\nFrase inventada número 1 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n2\n00:00:10,000 --> 00:00:18,000\nFrase inventada número 2 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n3\n00:00:20,000 --> 00:00:28,000\nFrase inventada número 3 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n4\n00:00:30,000 --> 00:00:38,000\nFrase inventada número 4 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n5\n00:00:40,000 --> 00:00:48,000\nFrase inventada número 5 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n6\n00:00:50,000 --> 00:00:58,000\nFrase inventada número 6 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n7\n00:01:00,000 --> 00:01:08,000\nFrase inventada número 7 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n8\n00:01:10,000 --> 00:01:18,000\nFrase inventada número 8 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n9\n00:01:20,000 --> 00:01:28,000\nFrase inventada número 9 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n10\n00:01:30,000 --> 00:01:38,000\nFrase inventada número 10 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n11\n00:01:40,000 --> 00:01:48,000\nFrase inventada número 11 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n12\n00:01:50,000 --> 00:01:58,000\nFrase inventada número 12 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n13\n00:02:00,000 --> 00:02:08,000\nFrase inventada número 13 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n14\n00:02:10,000 --> 00:02:18,000\nFrase inventada número 14 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n15\n00:02:20,000 --> 00:02:28,000\nFrase inventada número 15 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n16\n00:02:30,000 --> 00:02:38,000\nFrase inventada número 16 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n17\n00:02:40,000 --> 00:02:48,000\nFrase inventada número 17 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n18\n00:02:50,000 --> 00:02:58,000\nFrase inventada número 18 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n19\n00:03:00,000 --> 00:03:08,000\nFrase inventada número 19 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n20\n00:03:10,000 --> 00:03:18,000\nFrase inventada número 20 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n21\n00:03:20,000 --> 00:03:28,000\nFrase inventada número 21 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n22\n00:03:30,000 --> 00:03:38,000\nFrase inventada número 22 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n23\n00:03:40,000 --> 00:03:48,000\nFrase inventada número 23 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n24\n00:03:50,000 --> 00:03:58,000\nFrase inventada número 24 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n25\n00:04:00,000 --> 00:04:08,000\nFrase inventada número 25 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n26\n00:04:10,000 --> 00:04:18,000\nFrase inventada número 26 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n27\n00:04:20,000 --> 00:04:28,000\nFrase inventada número 27 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n28\n00:04:30,000 --> 00:04:38,000\nFrase inventada número 28 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n29\n00:04:40,000 --> 00:04:48,000\nFrase inventada número 29 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n30\n00:04:50,000 --> 00:04:58,000\nFrase inventada número 30 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n31\n00:05:00,000 --> 00:05:08,000\nFrase inventada número 31 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n32\n00:05:10,000 --> 00:05:18,000\nFrase inventada número 32 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n33\n00:05:20,000 --> 00:05:28,000\nFrase inventada número 33 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n34\n00:05:30,000 --> 00:05:38,000\nFrase inventada número 34 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n35\n00:05:40,000 --> 00:05:48,000\nFrase inventada número 35 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n36\n00:05:50,000 --> 00:05:58,000\nFrase inventada número 36 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n37\n00:06:00,000 --> 00:06:08,000\nFrase inventada número 37 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n38\n00:06:10,000 --> 00:06:18,000\nFrase inventada número 38 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n39\n00:06:20,000 --> 00:06:28,000\nFrase inventada número 39 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n40\n00:06:30,000 --> 00:06:38,000\nFrase inventada número 40 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n41\n00:06:40,000 --> 00:06:48,000\nFrase inventada número 41 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n42\n00:06:50,000 --> 00:06:58,000\nFrase inventada número 42 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n43\n00:07:00,000 --> 00:07:08,000\nFrase inventada número 43 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n44\n00:07:10,000 --> 00:07:18,000\nFrase inventada número 44 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n45\n00:07:20,000 --> 00:07:28,000\nFrase inventada número 45 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n46\n00:07:30,000 --> 00:07:38,000\nFrase inventada número 46 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n47\n00:07:40,000 --> 00:07:48,000\nFrase inventada número 47 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n48\n00:07:50,000 --> 00:07:58,000\nFrase inventada número 48 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n49\n00:08:00,000 --> 00:08:08,000\nFrase inventada número 49 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n50\n00:08:10,000 --> 00:08:18,000\nFrase inventada número 50 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n51\n00:08:20,000 --> 00:08:28,000\nFrase inventada número 51 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n52\n00:08:30,000 --> 00:08:38,000\nFrase inventada número 52 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n53\n00:08:40,000 --> 00:08:48,000\nFrase inventada número 53 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n54\n00:08:50,000 --> 00:08:58,000\nFrase inventada número 54 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n55\n00:09:00,000 --> 00:09:08,000\nFrase inventada número 55 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n56\n00:09:10,000 --> 00:09:18,000\nFrase inventada número 56 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n57\n00:09:20,000 --> 00:09:28,000\nFrase inventada número 57 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n58\n00:09:30,000 --> 00:09:38,000\nFrase inventada número 58 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n59\n00:09:40,000 --> 00:09:48,000\nFrase inventada número 59 de un debate que nunca ha existido y que solo sirve de ejemplo.\n\n60\n00:09:50,000 --> 00:09:58,000\nFrase inventada número 60 de un debate que nunca ha existido y que solo sirve de ejemplo.\n",
+  "idioma": "es"
+ },
+ "fragmentos": [
+  {
+   "t_ini_s": 130,
+   "t_fin_s": 175,
+   "titulo": "El mejor momento inventado"
+  }
+ ],
+ "imagenes": [
+  {
+   "archivo": "miniatura.jpg",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "uso": "miniatura",
+   "derechos": "propia"
+  }
+ ],
+ "redes": [
+  {
+   "red": "instagram",
+   "texto": "Nuevo debate inventado, ya en la web."
+  }
+ ],
+ "patrocinio": [
+  {
+   "marca": "Marca Inventada",
+   "tipo": "mencion",
+   "t_ini_s": 60
+  }
+ ],
+ "exclusiones": [
+  {
+   "palabras": 10,
+   "huella": "e0d0ac8c5df3117c8c681714331930cac9e42e148e08fd5becc39135e27344e8"
+  }
+ ],
+ "estado": "revisado",
+ "revisado_por": "Editora Ejemplo"
+}

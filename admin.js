@@ -454,7 +454,7 @@
     return el('div', { class: 'field' + (full ? ' full' : '') }, [el('label', { for: input.id, text: label }), input, hint ? el('p', { class: 'b-small', text: hint }) : null]);
   }
   function episodioForm(e, f, onDone) {
-    var b = f.borrador || {}, srt = null;
+    var b = f.borrador || {}, srt = null, bloqueo = '';
     var checks = {};
     function check(k, text, on) {
       checks[k] = el('input', { type: 'checkbox', id: 'ep-' + k + '-' + e.id });
@@ -465,21 +465,37 @@
     var res = el('textarea', { id: 'ep-r-' + e.id, maxlength: '600', rows: '3' });
     res.value = b.resumen || '';
     var info = el('p', { class: 'b-small', role: 'status' });
-    var file = el('input', { type: 'file', id: 'ep-s-' + e.id, accept: '.srt,.vtt,.sbv' });
+    var file = el('input', { type: 'file', id: 'ep-s-' + e.id, accept: '.srt,.vtt,.sbv,.json' });
+    // Borrador del sistema de edición (integracion/README.md): rellena título, resumen y subtítulos
+    function deEditor(d) {
+      if (d.esquema !== 'soma.episodio-web' || d.version !== 1) throw new Error();
+      tit.value = d.titulo;
+      res.value = d.resumen;
+      var sinFirma = d.participantes.filter(function (p) { return p.papel !== 'presentador' && !p.cesion_firmada; }).map(function (p) { return p.nombre; });
+      bloqueo = sinFirma.length ? 'No se puede publicar: falta la cesión de imagen firmada de ' + sinFirma.join(', ') + '.' : '';
+      nota = 'Borrador «' + d.ref + '», revisión ' + d.revision + (d.estado === 'revisado' ? ', revisado por ' + (d.revisado_por || 'alguien del equipo') : ', escrito por la máquina y sin revisar') + '. ' + bloqueo + ' ';
+      return d.transcripcion.srt;
+    }
+    var nota = '';
     file.addEventListener('change', function () {
       srt = null;
+      bloqueo = nota = '';
       info.textContent = '';
       if (!file.files[0]) return;
       file.files[0].text().then(function (t) {
+        if (file.files[0].name.toLowerCase().slice(-5) === '.json') {
+          try { t = deEditor(JSON.parse(t)); } catch (x) { info.textContent = 'Ese archivo no es un borrador del editor.'; file.value = ''; return; }
+        }
         var marks = t.match(/\d:\d\d[.,]\d{3}(?= *-->|,\d)/g) || [];
         if (!marks.length) { info.textContent = 'Ese archivo no parece de subtítulos (.srt, .vtt o .sbv).'; file.value = ''; return; }
         srt = t;
         var raro = t.match(/[\w.+-]+@[\w-]+\.\w{2,}|(?:^|\D)[6789]\d{2}[ .-]?\d{3}[ .-]?\d{3}(?!\d)/g);
-        info.textContent = marks.length + ' subtítulos leídos.' + (raro ? ' Ojo: parece que hay un correo o un teléfono (' + raro[0].trim() + ').' : '') +
+        info.textContent = nota + marks.length + ' subtítulos leídos.' + (raro ? ' Ojo: parece que hay un correo o un teléfono (' + raro[0].trim() + ').' : '') +
           (/Ã|\ufffd/.test(t) ? ' Ojo: las tildes se leen mal.' : '');
       });
     });
     function send(publicar) {
+      if (publicar && bloqueo) { status(bloqueo, true); return; }
       if (publicar && srt && !confirm('¿Has revisado la transcripción? Se publicará tal cual está en el archivo.')) return;
       if (publicar && !checks.visible.checked && !confirm('Este episodio dejará de salir en la web, también su transcripción. ¿Seguimos?')) return;
       var datos = { titulo: tit.value.trim() || (checks.visible.checked ? '' : e.title), resumen: res.value };
@@ -497,7 +513,7 @@
       check('conservar', 'Mantenerlo en la web aunque YouTube lo quite', !!b.conservar),
       field('Título en la web (vacío = el de YouTube)', tit, true),
       field('Resumen propio (opcional; también lo enseña Google)', res, true),
-      field('Subtítulos revisados', file, true, f.subtitulos ? 'Ya hay un archivo subido. Si eliges otro, lo sustituye.' : 'El .srt del montaje, o el de YouTube Studio → Subtítulos → Descargar.'),
+      field('Subtítulos revisados, o borrador del editor', file, true, (f.subtitulos ? 'Ya hay un archivo subido. Si eliges otro, lo sustituye. ' : '') + 'El .srt del montaje, el de YouTube Studio → Subtítulos → Descargar, o el borrador.json del editor.'),
       info,
       el('div', { class: 'full adm-actions' }, [
         el('button', { type: 'button', class: 'btn btn-gold adm-small', text: 'Publicar en la web', onclick: function () { send(true); } }),
@@ -618,7 +634,7 @@
       add(nivel(d.base_mb / 500, 0.6, 0.85), 'Base de datos', String(d.base_mb).replace('.', ',') + ' MB de 500. ' + num(d.solicitudes) + ' solicitudes guardadas' + (d.mas_antigua ? '; la más antigua, de ' + fecha(d.mas_antigua).split(' · ')[0] : '') + '. A los 24 meses se borran solas.');
       if (vig.dominio_caduca) add(nivel(-dias(vig.dominio_caduca), -60, -21), 'Dominio', 'somaprograma.com caduca en ' + dias(vig.dominio_caduca) + ' días. Comprueba en Squarespace que se renueva solo y que la tarjeta está al día.');
       if (vig.certificado_caduca) add(nivel(-dias(vig.certificado_caduca), -20, -10), 'Conexión segura (HTTPS)', 'El certificado vale ' + dias(vig.certificado_caduca) + ' días más. Se renueva solo.');
-      (vig.problemas || []).forEach(function (p) { add('mal', 'Vigilancia', p); });
+      (vig.problemas || []).forEach(function (p) { add(p.nivel, 'Vigilancia', p.texto); });
       if (vig.fecha) add(nivel(horas(vig.fecha), 48, 96), 'Revisión diaria', 'Última ' + hace(vig.fecha) + '.');
       if ((web.sin_transcripcion || []).length) add('ojo', 'Transcripciones', web.sin_transcripcion.length + ' programas sin transcripción. Súbela en la pestaña Episodios.');
       var peor = filas.some(function (f) { return f[0] === 'mal'; }) ? 'mal' : filas.some(function (f) { return f[0] === 'ojo'; }) ? 'ojo' : 'bien';

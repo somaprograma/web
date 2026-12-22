@@ -1,7 +1,18 @@
-# Avisa con una propuesta de cambio cuando haya versiones nuevas de las acciones de GitHub.
+# Cada mes propone, en un solo cambio, las versiones nuevas de lo que usa la publicación. Antes de aceptarlo, que las pruebas estén en verde.
+# Ojo con upload-pages-artifact: sin «include-hidden-files: true» la web pierde security.txt.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      acciones:
+        patterns: ['*']
+  - package-ecosystem: pip
+    directories: [/scripts, /tests]
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ['*']

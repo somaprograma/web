@@ -1312,7 +1312,7 @@ def build():
         "generada": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "version": os.environ.get("GITHUB_SHA", "local")[:7],
         "youtube": YT_LIVE.get("updated"), "videos": len(EPISODIOS), "programas": len(progs),
         "sin_transcripcion": [e["id"] for e in progs if e["transcripcion"] and not VIDEO_DATA.get(e["id"], {}).get("transcript")],
-        "vigilancia": load("data/vigilancia.json", {})}, ensure_ascii=False), encoding="utf-8")
+        "vigilancia": {k: v for k, v in load("data/vigilancia.json", {}).items() if not k.startswith("avisa")}}, ensure_ascii=False), encoding="utf-8")
 
     # lastmod solo donde sabemos de verdad cuándo cambió (fecha del episodio más reciente de la página)
     urls = "".join(f"  <url><loc>{BASE_URL}{u}</loc>{f'<lastmod>{m}</lastmod>' if m else ''}<priority>{p}</priority>{video_xml(v)}</url>\n"

@@ -9,3 +9,5 @@ __pycache__/
 
 _sitemap_previo.xml
 *.code-workspace
+.vigilancia/
+borradores/

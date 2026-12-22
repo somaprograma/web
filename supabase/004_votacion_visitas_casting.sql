@@ -153,10 +153,5 @@ select cron.schedule('limpiar-votos-visitas', '27 4 * * *', $$
   delete from public.visitas where dia < current_date - interval '25 months';
 $$);
 
--- Tema de ejemplo para comprobar que funciona (puedes borrarlo o desactivarlo luego)
-insert into public.temas_votacion (titulo, descripcion)
-select '¿Debería ser obligatorio votar?', 'Un tecnócrata contra cinco defensores del voto voluntario… o al revés.'
-where not exists (select 1 from public.temas_votacion);
-
--- Comprobación: debe devolver el tema de ejemplo con 0 votos
+-- Comprobación: devuelve los temas abiertos (ninguno la primera vez; se añaden desde el panel → Votación)
 select * from public.temas_votacion();

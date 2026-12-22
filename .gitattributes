@@ -1,0 +1,7 @@
+# Mismos finales de línea en Windows y en GitHub: así la web generada en los dos sitios es idéntica
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+*.cmd text eol=crlf

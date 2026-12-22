@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>SOMA · Abrir copia de seguridad</title>
+<!-- Funciona sin internet: abre este archivo con cualquier navegador. No envía nada a ningún sitio (la política de arriba lo impide).
+     Abre las copias que descarga el panel (/admin/ → Salud) y prepara el archivo para restaurarlas en Supabase o en cualquier Postgres. -->
+<style>
+body { font: 17px/1.5 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1c2730; background: #fff; }
+label { display: block; margin: 16px 0 6px; font-weight: 600; }
+input { font: inherit; width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #8a97a0; border-radius: 6px; }
+button { font: inherit; margin: 16px 8px 0 0; padding: 10px 18px; border: 0; border-radius: 6px; background: #0b1820; color: #fff; cursor: pointer; }
+#estado { margin-top: 16px; font-weight: 600; } .mal { color: #a5341c; }
+table { border-collapse: collapse; margin-top: 16px; } td, th { padding: 6px 14px 6px 0; text-align: left; border-bottom: 1px solid #d5dce0; }
+</style>
+</head>
+<body>
+<h1>Abrir una copia de SOMA</h1>
+<form id="f">
+  <label for="archivo">Archivo de la copia (soma-copia-….json)</label>
+  <input type="file" id="archivo" accept=".json" required>
+  <label for="frase">Frase con la que se cifró</label>
+  <input type="password" id="frase" required>
+  <button type="submit">Abrir</button>
+</form>
+<p id="estado" role="status"></p>
+<div id="res" hidden>
+  <table><thead><tr><th>Qué hay</th><th>Cuántos</th></tr></thead><tbody id="tabla"></tbody></table>
+  <button type="button" id="csv">Descargar solicitudes para Excel</button>
+  <button type="button" id="sql">Descargar para restaurar (SQL)</button>
+  <button type="button" id="json">Descargar todo (JSON)</button>
+  <p>Los archivos que descargues aquí ya no van cifrados y contienen datos personales: bórralos cuando termines.</p>
+</div>
+<script>
+'use strict';
+var copia = null;
+function $(s) { return document.querySelector(s); }
+function bytes(b64) { return Uint8Array.from(atob(b64), function (c) { return c.charCodeAt(0); }); }
+function decir(t, mal) { $('#estado').textContent = t; $('#estado').className = mal ? 'mal' : ''; }
+
+function descifrar(caja, frase) {
+  if (caja.formato !== 'soma-copia-cifrada') return Promise.reject(new Error('Ese archivo no es una copia de SOMA.'));
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(frase), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(caja.sal), iterations: caja.iteraciones }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  }).then(function (k) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(caja.iv) }, k, bytes(caja.datos));
+  }).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }, function () { throw new Error('La frase no es correcta, o el archivo está dañado.'); });
+}
+
+// SQL para una base con nuestros pasos 001 a 007 ya ejecutados. No duplica lo que ya exista ni manda avisos por correo.
+function aSql(c) {
+  var orden = ['temas_votacion', 'votos', 'agenda', 'patrocinios', 'mensajes', 'visitas', 'episodios_web'];
+  var out = ['-- Restaurar la copia de SOMA del ' + c.fecha, 'begin;', 'alter table public.patrocinios disable trigger user;', 'alter table public.mensajes disable trigger user;'];
+  orden.forEach(function (t) {
+    var filas = c.tablas[t] || [];
+    out.push('-- ' + t + ': ' + filas.length);
+    for (var i = 0; i < filas.length; i += 200) {
+      var datos = JSON.stringify(filas.slice(i, i + 200)), marca = '$copia$';
+      while (datos.indexOf(marca) !== -1) marca = marca.replace('$copia', '$copia_');
+      out.push(t === 'votos'
+        ? 'insert into public.votos (tema_id, creado) select tema_id, creado from jsonb_populate_recordset(null::public.votos, ' + marca + datos + marca + '::jsonb);'
+        : 'insert into public.' + t + (['visitas', 'episodios_web'].indexOf(t) === -1 ? ' overriding system value' : '') +
+          ' select * from jsonb_populate_recordset(null::public.' + t + ', ' + marca + datos + marca + '::jsonb) on conflict do nothing;');
+    }
+  });
+  ['temas_votacion', 'agenda', 'patrocinios', 'mensajes'].forEach(function (t) {
+    out.push("select setval(pg_get_serial_sequence('public." + t + "', 'id'), greatest((select max(id) from public." + t + '), 1));');
+  });
+  out.push('alter table public.patrocinios enable trigger user;', 'alter table public.mensajes enable trigger user;', 'commit;');
+  return out.join('\n') + '\n';
+}
+function aCsv(c) {
+  var filas = [];
+  (c.tablas.patrocinios || []).forEach(function (p) { filas.push(['patrocinio', p.creado, p.estado, p.nombre, p.email, p.empresa, p.modalidad, p.presupuesto, p.mensaje, p.nota]); });
+  (c.tablas.mensajes || []).forEach(function (m) { filas.push([m.tipo, m.creado, m.estado, m.nombre, m.email, '', m.motivo, '', m.mensaje + (m.tipo === 'participa' ? '\n' + JSON.stringify(m.datos) : ''), m.nota]); });
+  var celda = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };  // el apóstrofo evita que Excel ejecute fórmulas
+  return '﻿' + [['tipo', 'fecha', 'estado', 'nombre', 'correo', 'empresa', 'motivo o modalidad', 'presupuesto', 'mensaje', 'nota']].concat(filas).map(function (f) { return f.map(celda).join(';'); }).join('\r\n');
+}
+function bajar(texto, nombre, tipo) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], { type: tipo }));
+  a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+$('#f').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  $('#res').hidden = true;
+  decir('Abriendo… (tarda unos segundos)');
+  $('#archivo').files[0].text().then(function (t) { return JSON.parse(t); }, function () {}).then(function (caja) { return descifrar(caja || {}, $('#frase').value); }).then(function (c) {
+    copia = c;
+    var nombres = { patrocinios: 'Solicitudes de patrocinio', mensajes: 'Candidaturas y mensajes', agenda: 'Fechas de la agenda', temas_votacion: 'Temas de votación', votos: 'Votos', visitas: 'Registros de visitas', episodios_web: 'Episodios con cambios' };
+    $('#tabla').textContent = '';
+    Object.keys(nombres).forEach(function (k) {
+      var tr = document.createElement('tr');
+      [nombres[k], (c.tablas[k] || []).length].forEach(function (v) { var td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+      $('#tabla').appendChild(tr);
+    });
+    decir('Copia del ' + new Date(c.fecha).toLocaleString('es-ES') + '. Se abre bien.');
+    $('#res').hidden = false;
+  }).catch(function (e) { decir(e.message, true); });
+});
+$('#json').onclick = function () { bajar(JSON.stringify(copia, null, 1), 'soma-datos.json', 'application/json'); };
+$('#sql').onclick = function () { bajar(aSql(copia), 'soma-restaurar.sql', 'application/sql'); };
+$('#csv').onclick = function () { bajar(aCsv(copia), 'soma-solicitudes.csv', 'text/csv'); };
+</script>
+</body>
+</html>

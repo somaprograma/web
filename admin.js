@@ -5,11 +5,15 @@
 (function () {
   'use strict';
   var body = document.body;
+  if (window.top !== window.self) { body.textContent = ''; return; }  // nadie puede meter el panel dentro de otra web
   var SB = body.getAttribute('data-supabase');
   var KEY = body.getAttribute('data-key');
   var STORE = 'soma-admin';
+  var SOLO_ADMIN = ['participa', 'contacto', 'patrocinio'];  // un editor no ve datos personales (lo impide la base de datos)
   var session = null;
   var current = 'resumen';
+  var rol = 'admin';
+  var paso7 = false;  // ¿está ejecutado supabase/007? Sin él, borrar es definitivo y no hay papelera
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $all(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -85,12 +89,12 @@
 
   function fail(e) {
     if (e && (e.code === '42501' || /autorizado/i.test(e.message))) {
-      status('Tu correo no está en la lista de administradores. Pide que lo añadan en supabase/005_panel.sql.', true);
+      status('Tu correo no tiene permiso para esto. Pide a un administrador que te lo dé.', true);
     } else if (e && /caducada|sin sesión|JWT/i.test(e.message)) {
       logout(true);
       $('#adm-login-status').textContent = 'La sesión ha caducado. Vuelve a pedir el enlace.';
     } else if (e && e.status === 404) {
-      status('El panel aún no está activado en Supabase (falta ejecutar supabase/005_panel.sql).', true);
+      status('Esta parte aún no está activada: falta ejecutar el último paso de la carpeta supabase/ en Supabase → SQL Editor.', true);
     } else {
       status('No se ha podido completar: ' + ((e && e.message) || 'sin conexión') + '.', true);
     }
@@ -130,7 +134,7 @@
       if (r.ok || r.status === 400 || r.status === 422) {
         st.textContent = 'Si ese correo tiene acceso, te acaba de llegar un enlace. Ábrelo en este mismo navegador (revisa también Spam).';
       } else if (r.status === 429) {
-        st.textContent = 'Has pedido demasiados enlaces seguidos. Espera unos minutos.';
+        st.textContent = 'Solo se pueden enviar dos enlaces por hora. Busca el último en tu correo o espera un rato.';
       } else {
         st.textContent = 'No se ha podido enviar el enlace (' + r.status + '). Inténtalo de nuevo.';
       }
@@ -147,14 +151,19 @@
     $all('[data-tab]').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
     status('Cargando…');
     var view = $('#adm-view');
-    var job = tab === 'resumen' ? vResumen(view) : tab === 'temas' ? vTemas(view) : tab === 'agenda' ? vAgenda(view) : tab === 'visitas' ? vVisitas(view, 30) : vMensajes(view, tab, '');
+    var views = { resumen: vResumen, temas: vTemas, agenda: vAgenda, episodios: vEpisodios, visitas: function (v) { return vVisitas(v, 30); }, salud: vSalud };
+    var job = views[tab] ? views[tab](view) : vMensajes(view, tab, '');
     job.then(function () { status(''); }).catch(fail);
   }
 
   // ---------- Resumen ----------
   function vResumen(view) {
     return rpc('panel_resumen').then(function (d) {
+      paso7 = !!d.rol;
+      rol = d.rol || 'admin';
+      $all('[data-tab]').forEach(function (b) { b.hidden = rol !== 'admin' && SOLO_ADMIN.indexOf(b.getAttribute('data-tab')) !== -1; });
       function card(n, label, tab) {
+        if (n === null) return null;
         return el('button', { type: 'button', class: 'adm-stat', onclick: function () { show(tab); } }, [
           el('strong', { text: num(n) }), el('span', { text: label })]);
       }
@@ -309,8 +318,9 @@
     return rpc('panel_mensajes', { p_tipo: tipo, p_estado: filtro || null }).then(function (list) {
       view.textContent = '';
       var reload = function () { vMensajes(view, tipo, sel.value).catch(fail); };
+      var papelera = filtro === 'papelera';
       var sel = el('select', { id: 'adm-filtro' }, [el('option', { value: '', text: 'Todos' })].concat(
-        ESTADOS.map(function (e) { return el('option', { value: e[0], text: e[1] }); })));
+        ESTADOS.concat(paso7 ? [['papelera', 'Papelera (30 días)']] : []).map(function (e) { return el('option', { value: e[0], text: e[1] }); })));
       sel.value = filtro || '';
       sel.addEventListener('change', reload);
       var q = el('input', { type: 'search', id: 'adm-q', placeholder: 'Nombre, tema, lugar…' });
@@ -321,7 +331,7 @@
       var count = el('p', { class: 'b-small', role: 'status' });
       view.appendChild(count);
       var ul = el('ul', { class: 'adm-list' });
-      var items = list.map(function (m) {
+      var item = function (m) {
         var d = m.datos || {};
         var sub = [m.motivo, d.empresa, d.postura, d.lado].filter(Boolean).join(' · ');
         var rows = Object.keys(d).filter(function (k) { return d[k] !== null && d[k] !== ''; }).map(function (k) {
@@ -338,11 +348,15 @@
             rpc('panel_marcar', { p_tipo: tipo, p_id: m.id, p_estado: est.value, p_nota: nota.value })
               .then(function () { status('Guardado.'); reload(); }).catch(fail);
           } });
-        var del = el('button', { type: 'button', class: 'btn btn-line adm-small adm-danger', text: 'Borrar',
+        var definitivo = papelera || !paso7;
+        var del = el('button', { type: 'button', class: 'btn btn-line adm-small adm-danger', text: papelera ? 'Borrar del todo' : 'Borrar',
           onclick: function () {
-            if (!confirm('¿Borrar el mensaje de ' + m.nombre + '? No se puede deshacer.')) return;
+            if (!confirm(definitivo ? '¿Borrar del todo el mensaje de ' + m.nombre + '? No se puede deshacer.'
+              : '¿Mandar a la papelera el mensaje de ' + m.nombre + '? Podrás recuperarlo durante 30 días.')) return;
             rpc('panel_borrar_mensaje', { p_tipo: tipo, p_id: m.id }).then(reload).catch(fail);
           } });
+        if (papelera) save = el('button', { type: 'button', class: 'btn btn-gold adm-small', text: 'Recuperar',
+          onclick: function () { rpc('panel_restaurar_mensaje', { p_tipo: tipo, p_id: m.id }).then(reload).catch(fail); } });
         var asunto = tipo === 'participa' ? 'SOMA · Tu candidatura' : tipo === 'patrocinio' ? 'SOMA · Patrocinio' : 'SOMA · ' + (m.motivo || 'Tu mensaje');
         var li = el('li', { class: 'adm-item' }, [
           el('details', {}, [
@@ -367,15 +381,32 @@
         li.setAttribute('data-text', [m.nombre, m.email, sub, m.mensaje, Object.keys(d).map(function (k) { return d[k]; }).join(' ')].join(' ').toLowerCase());
         ul.appendChild(li);
         return li;
-      });
+      };
+      var items = list.map(item);
+      var hayMas = paso7 && list.length === 100;
       function apply() {
         var s = q.value.trim().toLowerCase(), n = 0;
         items.forEach(function (li) { var ok = !s || li.getAttribute('data-text').indexOf(s) !== -1; li.hidden = !ok; if (ok) n++; });
-        count.textContent = n === 1 ? '1 resultado' : n + ' resultados';
+        count.textContent = (n === 1 ? '1 resultado' : n + ' resultados') + (hayMas ? ' en los ' + items.length + ' más recientes. Hay más: cárgalos abajo.' : '');
       }
       q.addEventListener('input', apply);
-      apply();
       view.appendChild(ul);
+      if (hayMas) {
+        var ultimo = list[list.length - 1].id;
+        var mas = el('button', { type: 'button', class: 'btn btn-line adm-small', text: 'Cargar 100 más', onclick: function () {
+          mas.disabled = true;
+          rpc('panel_mensajes', { p_tipo: tipo, p_estado: filtro || null, p_antes: ultimo }).then(function (sig) {
+            items = items.concat(sig.map(item));
+            hayMas = sig.length === 100;
+            if (sig.length) ultimo = sig[sig.length - 1].id;
+            mas.disabled = false;
+            mas.hidden = !hayMas;
+            apply();
+          }).catch(fail);
+        } });
+        view.appendChild(el('p', {}, [mas]));
+      }
+      apply();
     });
   }
 
@@ -406,7 +437,8 @@
           el('caption', { text: title }),
           el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: key === 'ruta' ? 'Página' : 'De dónde vienen' }), el('th', { scope: 'col', text: 'Visitas' })])]),
           el('tbody', {}, rows.map(function (r) {
-            var name = key === 'ruta' ? el('a', { href: r.ruta, target: '_blank', rel: 'noopener', text: r.ruta }) : r.origen;
+            // Una ruta que empiece por // llevaría a otra web: se enseña como texto
+            var name = key === 'ruta' && r.ruta.indexOf('//') === -1 ? el('a', { href: r.ruta, target: '_blank', rel: 'noopener', text: r.ruta }) : r[key];
             return el('tr', {}, [el('td', {}, [name]), el('td', { text: num(r.n) })]);
           }))
         ]));
@@ -414,6 +446,198 @@
       }
       view.appendChild(el('div', { class: 'adm-cols' }, [table('Páginas más vistas', d.rutas, 'ruta'), table('Origen de las visitas', d.origenes, 'origen')]));
       view.appendChild(el('p', { class: 'b-small', text: 'Contador propio sin cookies: no cuenta a quien tiene activado «No rastrear», así que la cifra real es algo mayor.' }));
+    });
+  }
+
+  // ---------- Episodios ----------
+  function field(label, input, full, hint) {
+    return el('div', { class: 'field' + (full ? ' full' : '') }, [el('label', { for: input.id, text: label }), input, hint ? el('p', { class: 'b-small', text: hint }) : null]);
+  }
+  function episodioForm(e, f, onDone) {
+    var b = f.borrador || {}, srt = null;
+    var checks = {};
+    function check(k, text, on) {
+      checks[k] = el('input', { type: 'checkbox', id: 'ep-' + k + '-' + e.id });
+      checks[k].checked = on;
+      return el('label', { class: 'adm-check full' }, [checks[k], ' ' + text]);
+    }
+    var tit = el('input', { type: 'text', id: 'ep-t-' + e.id, maxlength: '160', value: b.titulo || '', placeholder: e.title });
+    var res = el('textarea', { id: 'ep-r-' + e.id, maxlength: '600', rows: '3' });
+    res.value = b.resumen || '';
+    var info = el('p', { class: 'b-small', role: 'status' });
+    var file = el('input', { type: 'file', id: 'ep-s-' + e.id, accept: '.srt,.vtt,.sbv' });
+    file.addEventListener('change', function () {
+      srt = null;
+      info.textContent = '';
+      if (!file.files[0]) return;
+      file.files[0].text().then(function (t) {
+        var marks = t.match(/\d:\d\d[.,]\d{3}(?= *-->|,\d)/g) || [];
+        if (!marks.length) { info.textContent = 'Ese archivo no parece de subtítulos (.srt, .vtt o .sbv).'; file.value = ''; return; }
+        srt = t;
+        var raro = t.match(/[\w.+-]+@[\w-]+\.\w{2,}|(?:^|\D)[6789]\d{2}[ .-]?\d{3}[ .-]?\d{3}(?!\d)/g);
+        info.textContent = marks.length + ' subtítulos leídos.' + (raro ? ' Ojo: parece que hay un correo o un teléfono (' + raro[0].trim() + ').' : '') +
+          (/Ã|\ufffd/.test(t) ? ' Ojo: las tildes se leen mal.' : '');
+      });
+    });
+    function send(publicar) {
+      if (publicar && srt && !confirm('¿Has revisado la transcripción? Se publicará tal cual está en el archivo.')) return;
+      if (publicar && !checks.visible.checked && !confirm('Este episodio dejará de salir en la web, también su transcripción. ¿Seguimos?')) return;
+      var datos = { titulo: tit.value.trim() || (checks.visible.checked ? '' : e.title), resumen: res.value };
+      Object.keys(checks).forEach(function (k) { datos[k] = checks[k].checked; });
+      status('Guardando…');
+      rpc('panel_episodio_guardar', { p_id: e.id, p_datos: datos, p_subtitulos: srt, p_publicar: publicar }).then(function () {
+        onDone();
+        status(publicar ? 'Publicado. Se verá en la web en la próxima actualización (como mucho en 3 horas).' : 'Borrador guardado. La web no cambia hasta que lo publiques.');
+      }).catch(fail);
+    }
+    return el('div', { class: 'form adm-form' }, [
+      check('visible', 'Sale en la web', b.visible !== false),
+      check('transcripcion', 'Enseñar la transcripción y poder buscar en ella', b.transcripcion !== false),
+      check('destacado', 'Destacar en la portada', !!b.destacado),
+      check('conservar', 'Mantenerlo en la web aunque YouTube lo quite', !!b.conservar),
+      field('Título en la web (vacío = el de YouTube)', tit, true),
+      field('Resumen propio (opcional; también lo enseña Google)', res, true),
+      field('Subtítulos revisados', file, true, f.subtitulos ? 'Ya hay un archivo subido. Si eliges otro, lo sustituye.' : 'El .srt del montaje, o el de YouTube Studio → Subtítulos → Descargar.'),
+      info,
+      el('div', { class: 'full adm-actions' }, [
+        el('button', { type: 'button', class: 'btn btn-gold adm-small', text: 'Publicar en la web', onclick: function () { send(true); } }),
+        el('button', { type: 'button', class: 'btn btn-line adm-small', text: 'Guardar borrador', onclick: function () { send(false); } })
+      ])
+    ]);
+  }
+  function vEpisodios(view) {
+    return Promise.all([rpc('panel_episodios'), fetch('/data/episodios.json', { cache: 'no-store' }).then(function (r) { return r.json(); })]).then(function (r) {
+      var filas = {}, eps = r[1], ids = eps.map(function (e) { return e.id; });
+      r[0].forEach(function (f) {
+        filas[f.id] = f;
+        // Los ocultos ya no están en la lista de la web: se añaden aquí para poder recuperarlos
+        if (ids.indexOf(f.id) === -1) eps.unshift({ id: f.id, title: (f.borrador || {}).titulo || 'Vídeo ' + f.id, kind: 'programa', published: '' });
+      });
+      view.textContent = '';
+      var q = el('input', { type: 'search', id: 'ep-q', placeholder: 'Título…' });
+      var sel = el('select', { id: 'ep-f' }, [['programa', 'Programas'], ['todos', 'Todos los vídeos'], ['cambios', 'Con cambios sin publicar'], ['oculto', 'Ocultos'], ['sin', 'Programas sin transcripción']]
+        .map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+      view.appendChild(el('div', { class: 'form adm-filters' }, [field('Mostrar', sel), field('Buscar', q)]));
+      var count = el('p', { class: 'b-small', role: 'status' }), ul = el('ul', { class: 'adm-list' });
+      view.appendChild(count);
+      view.appendChild(ul);
+      var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+      function draw() {
+        ul.textContent = '';
+        var s = norm(q.value.trim()), m = sel.value;
+        var found = eps.filter(function (e) {
+          var f = filas[e.id] || {}, oculto = (f.publicado || {}).visible === false;
+          return (!s || norm(e.title).indexOf(s) !== -1) && (m === 'todos' || (m === 'cambios' ? f.pendiente : m === 'oculto' ? oculto :
+            m === 'sin' ? e.kind === 'programa' && !e.transcrito && !f.subtitulos_pub : e.kind === 'programa'));
+        });
+        count.textContent = (found.length === 1 ? '1 vídeo' : found.length + ' vídeos') + (found.length > 40 ? '. Se enseñan 40: usa el buscador para llegar al resto.' : '');
+        found.slice(0, 40).forEach(function (e) {
+          var f = filas[e.id] || {}, p = f.publicado || {};
+          var det = el('details', {}, [el('summary', {}, [
+            el('strong', { text: e.title }),
+            p.visible === false ? el('span', { class: 'adm-badge is-muted', text: 'oculto' }) : null,
+            f.pendiente ? el('span', { class: 'adm-badge is-nuevo', text: 'cambios sin publicar' }) : null,
+            e.kind === 'programa' && !e.transcrito && !f.subtitulos_pub ? el('span', { class: 'adm-badge', text: 'sin transcripción' }) : null,
+            el('span', { class: 'adm-date', text: e.published || '' })
+          ])]);
+          det.addEventListener('toggle', function () {
+            if (det.open && !det.querySelector('.adm-form')) det.appendChild(episodioForm(e, f, function () { vEpisodios(view).catch(fail); }));
+          });
+          ul.appendChild(el('li', { class: 'adm-item' + (p.visible === false ? ' is-off' : '') }, [det]));
+        });
+      }
+      q.addEventListener('input', draw);
+      sel.addEventListener('change', draw);
+      draw();
+    });
+  }
+
+  // ---------- Salud ----------
+  function b64(buf) {
+    var s = '', a = new Uint8Array(buf);
+    for (var i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192));
+    return btoa(s);
+  }
+  // Cifra con una frase (AES-256-GCM). Sin la frase no se puede abrir: ni nosotros ni nadie. Se abre con scripts/abrir-copia.html
+  function cifrar(texto, frase) {
+    var enc = new TextEncoder(), n = 600000;
+    var sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.importKey('raw', enc.encode(frase), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: n }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    }).then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, enc.encode(texto));
+    }).then(function (c) {
+      return JSON.stringify({ formato: 'soma-copia-cifrada', version: 1, fecha: new Date().toISOString(), kdf: 'PBKDF2-SHA256', iteraciones: n, cifrado: 'AES-256-GCM', sal: b64(sal), iv: b64(iv), datos: b64(c) });
+    });
+  }
+  function copiaForm(onDone) {
+    var a = el('input', { type: 'password', id: 'cp-1', autocomplete: 'new-password', minlength: '12' });
+    var b = el('input', { type: 'password', id: 'cp-2', autocomplete: 'new-password' });
+    var btn = el('button', { type: 'submit', class: 'btn btn-gold adm-small', text: 'Descargar copia cifrada' });
+    var f = el('form', { class: 'form adm-form' }, [
+      field('Frase para cifrarla (12 letras o más)', a), field('Repítela', b),
+      el('p', { class: 'b-small full', text: 'Apunta la frase en papel: sin ella la copia no se puede abrir. Guarda el archivo fuera de este ordenador (un USB o tu Drive).' }),
+      el('div', { class: 'full adm-actions' }, [btn])
+    ]);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (a.value.length < 12) { status('La frase necesita al menos 12 letras.', true); return; }
+      if (a.value !== b.value) { status('Las dos frases no son iguales.', true); return; }
+      btn.disabled = true;
+      status('Preparando la copia…');
+      rpc('panel_exportar').then(function (d) { return cifrar(JSON.stringify(d), a.value); }).then(function (txt) {
+        var url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+        var l = el('a', { href: url, download: 'soma-copia-' + new Date().toISOString().slice(0, 10) + '.json' });
+        body.appendChild(l); l.click(); l.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        a.value = b.value = '';
+        btn.disabled = false;
+        onDone();
+        status('Copia descargada. Guárdala fuera de este ordenador.');
+      }).catch(function (e) { btn.disabled = false; fail(e); });
+    });
+    return f;
+  }
+  function vSalud(view) {
+    return Promise.all([rpc('panel_salud'),
+      fetch('/data/estado.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
+      rol === 'admin' ? rpc('panel_actividad') : []]).then(function (r) {
+      var d = r[0], web = r[1], vig = web.vigilancia || {};
+      var horas = function (s) { return s ? (Date.now() - new Date(s)) / 36e5 : Infinity; };
+      var hace = function (s) { var h = horas(s); return h === Infinity ? 'nunca' : h < 1 ? 'hace menos de una hora' : h < 48 ? 'hace ' + Math.round(h) + ' h' : 'hace ' + Math.round(h / 24) + ' días'; };
+      var dias = function (s) { return Math.floor((new Date(s) - Date.now()) / 864e5); };
+      var nivel = function (v, ojo, mal) { return v >= mal ? 'mal' : v >= ojo ? 'ojo' : 'bien'; };
+      var filas = [];
+      var add = function (n, que, txt) { filas.push([n, que, txt]); };
+      add(nivel(horas(web.generada), 8, 24), 'Web', 'Publicada ' + hace(web.generada) + '. Se renueva sola cada 3 horas.');
+      add(nivel(horas(web.youtube), 40, 96), 'Datos de YouTube', 'Actualizados ' + hace(web.youtube) + ' · ' + num(web.programas) + ' programas y ' + num(web.videos) + ' vídeos.');
+      add(d.avisos_fallidos ? 'mal' : d.avisos_pendientes ? 'ojo' : 'bien', 'Avisos por correo',
+        d.avisos_fallidos ? d.avisos_fallidos + ' avisos no han salido este mes (' + (d.avisos_error || 'sin detalle') + '). Las solicitudes están guardadas en este panel.'
+          : d.avisos_pendientes ? d.avisos_pendientes + ' avisos en cola; se reintentan solos.' : 'Sin fallos. Último entregado: ' + hace(d.ultimo_aviso) + '. Última solicitud: ' + hace(d.ultima_solicitud) + '.');
+      add(nivel(horas(d.ultima_copia) / 24, 31, 60), 'Copia de seguridad', d.ultima_copia ? 'La última, ' + hace(d.ultima_copia) + '. Haz una al mes.' : 'Todavía no hay ninguna. Supabase gratis no hace copias: descarga una aquí abajo.');
+      add(nivel(d.base_mb / 500, 0.6, 0.85), 'Base de datos', String(d.base_mb).replace('.', ',') + ' MB de 500. ' + num(d.solicitudes) + ' solicitudes guardadas' + (d.mas_antigua ? '; la más antigua, de ' + fecha(d.mas_antigua).split(' · ')[0] : '') + '. A los 24 meses se borran solas.');
+      if (vig.dominio_caduca) add(nivel(-dias(vig.dominio_caduca), -60, -21), 'Dominio', 'somaprograma.com caduca en ' + dias(vig.dominio_caduca) + ' días. Comprueba en Squarespace que se renueva solo y que la tarjeta está al día.');
+      if (vig.certificado_caduca) add(nivel(-dias(vig.certificado_caduca), -20, -10), 'Conexión segura (HTTPS)', 'El certificado vale ' + dias(vig.certificado_caduca) + ' días más. Se renueva solo.');
+      (vig.problemas || []).forEach(function (p) { add('mal', 'Vigilancia', p); });
+      if (vig.fecha) add(nivel(horas(vig.fecha), 48, 96), 'Revisión diaria', 'Última ' + hace(vig.fecha) + '.');
+      if ((web.sin_transcripcion || []).length) add('ojo', 'Transcripciones', web.sin_transcripcion.length + ' programas sin transcripción. Súbela en la pestaña Episodios.');
+      var peor = filas.some(function (f) { return f[0] === 'mal'; }) ? 'mal' : filas.some(function (f) { return f[0] === 'ojo'; }) ? 'ojo' : 'bien';
+      var NOMBRE = { bien: 'Bien', ojo: 'Atención', mal: 'Problema' };
+
+      view.textContent = '';
+      view.appendChild(el('p', { class: 'adm-total' }, [el('strong', { text: { bien: 'Todo bien', ojo: 'Hay algo que mirar', mal: 'Hay un problema' }[peor] })]));
+      view.appendChild(el('ul', { class: 'adm-list' }, filas.sort(function (a, b) { var o = ['mal', 'ojo', 'bien']; return o.indexOf(a[0]) - o.indexOf(b[0]); }).map(function (f) {
+        return el('li', { class: 'adm-item adm-salud is-' + f[0] }, [el('div', { class: 'adm-item-head' }, [el('span', { class: 'adm-badge', text: NOMBRE[f[0]] }), el('strong', { text: f[1] })]), el('p', { class: 'b-small', text: f[2] })]);
+      })));
+      if (rol === 'admin') {
+        view.appendChild(el('h2', { class: 'adm-h', text: 'Copia de seguridad' }));
+        view.appendChild(copiaForm(function () { vSalud(view).catch(fail); }));
+        view.appendChild(el('details', { class: 'adm-edit' }, [el('summary', { text: 'Últimos cambios hechos en el panel (' + r[2].length + ')' }),
+          el('div', { class: 'table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Últimos cambios' }, [el('table', { class: 'adm-table' }, [
+            el('thead', {}, [el('tr', {}, ['Cuándo', 'Quién', 'Qué'].map(function (t) { return el('th', { scope: 'col', text: t }); }))]),
+            el('tbody', {}, r[2].map(function (x) { return el('tr', {}, [el('td', { text: fecha(x.cuando) }), el('td', { text: x.quien }), el('td', { text: x.accion + (x.detalle ? ': ' + x.detalle : '') })]); }))
+          ])])]));
+      }
     });
   }
 

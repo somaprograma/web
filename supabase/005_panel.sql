@@ -188,7 +188,9 @@ end $$;
 
 -- ---------- 4. Tu correo (CÁMBIALO antes de ejecutar) ----------
 -- Puedes añadir más personas del equipo repitiendo la línea con otro correo.
-insert into privado.admins (email) values (lower('TU_CORREO@ejemplo.com')) on conflict do nothing;
+-- (Si se deja sin cambiar, no añade a nadie.)
+insert into privado.admins (email)
+select lower(correo) from (values ('TU_CORREO@ejemplo.com')) x(correo) where correo !~ '^TU.CORREO@' on conflict do nothing;
 
 -- Comprobación: debe salir tu correo
 select * from privado.admins;

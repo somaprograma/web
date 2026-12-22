@@ -1,59 +1,120 @@
 #!/usr/bin/env python3
-"""SOMA: actualiza los datos de YouTube que usa la web.
+"""SOMA: actualiza los datos de YouTube que usa la web (API oficial, con la clave YOUTUBE_API_KEY).
 
 Genera:
-  data/episodios.json  lista de vídeos largos (sin shorts), del más nuevo al más antiguo
-  data/youtube.json    cifras del canal y último debate (lo lee app.js en el navegador)
-  img/ep/<id>.jpg      miniaturas descargadas, para no cargar imágenes de Google en la web
+  data/episodios.json  catálogo de vídeos largos (sin shorts), del más nuevo al más antiguo
+  data/youtube.json    cifras del canal y último programa
+  data/videos/<id>.json  descripción y capítulos de cada programa (la transcripción la pone scripts/transcripcion.py)
+  img/ep/<id>.jpg      miniaturas propias (y img/ep-hd/ para los programas)
 
-Modos:
-  - Con YOUTUBE_API_KEY: archivo completo y cifras exactas (API oficial de YouTube).
-  - Sin clave: lee la pestaña pública de vídeos (los ~30 últimos) y conserva los anteriores.
+Reglas para no depender de YouTube:
+  - El canal se busca por su identificador permanente, no por el @nombre, que puede cambiar.
+  - Si un vídeo deja de ser público, la web lo retira (también su transcripción). A los 7 días se borran sus archivos.
+    Si vuelve antes, todo queda como estaba. Su dirección no se reutiliza nunca.
+  - Si desaparecen muchos de golpe o YouTube no devuelve nada, se entiende que es una avería o un bloqueo:
+    no se cambia nada y el proceso termina con error para que GitHub avise por correo.
+    Si de verdad habéis borrado muchos: Actions → Datos de YouTube → Run workflow → «Aceptar las bajas».
+  - Para mantener en la web un vídeo que YouTube ha quitado: content/episodios-estado.json → "conservar" (o el panel).
 
-Uso: python scripts/youtube.py
-Solo usa la librería estándar de Python.
+Uso: python scripts/youtube.py      Solo usa la librería estándar de Python.
 """
 import datetime as dt
 import json
 import os
 import re
 import sys
+import time
+import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
-DATA = ROOT / "data"
-THUMBS = ROOT / "img" / "ep"
-KEY = os.environ.get("YOUTUBE_API_KEY", "").strip()
-HANDLE = os.environ.get("YOUTUBE_HANDLE", SITE["youtube_handle"])
 MIN_SECONDS = 181  # los shorts duran 3 minutos como máximo
 LONG_SECONDS = 40 * 60  # a partir de aquí se considera programa completo
-UA = {"User-Agent": "Mozilla/5.0 (SOMA web updater)", "Accept-Language": "es-ES", "Cookie": "CONSENT=YES+1"}
-NOW = dt.datetime.now(dt.timezone.utc)
+DIAS_GRACIA = 7  # días antes de borrar los archivos de un vídeo retirado
+MAX_BAJAS = 3  # bajas simultáneas que se aceptan sin preguntar (o el 5 % del catálogo, si es más)
+RECIENTES = 12  # programas a los que se les vuelve a mirar la miniatura
 
 
-def get(url, headers=None, timeout=30):
-    req = urllib.request.Request(url, headers=headers or UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+class Incidencia(RuntimeError):
+    """Los datos de YouTube no son de fiar: no se toca nada."""
+
+
+# ---------- API ----------
+
+def pedir(url, intentos=3, espera=5):
+    """Descarga con reintentos. Los fallos del cliente (4xx) no se repiten: no se arreglan solos."""
+    for i in range(intentos):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "somaprograma.com"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except urllib.error.HTTPError as err:
+            if err.code < 500 or i == intentos - 1:
+                raise Incidencia(f"YouTube responde con el error {err.code}") from None
+        except OSError as err:
+            if i == intentos - 1:
+                raise Incidencia(f"Sin conexión con YouTube ({err.__class__.__name__})") from None
+        time.sleep(espera * (i + 1))
+
+
+def api(recurso, clave, **params):
+    query = urllib.parse.urlencode({**params, "key": clave})
+    return json.loads(pedir(f"https://www.googleapis.com/youtube/v3/{recurso}?{query}"))
+
+
+def leer_canal(clave, canal_id):
+    """Devuelve (vídeos públicos, cifras del canal)."""
+    items = api("channels", clave, part="snippet,statistics,contentDetails", id=canal_id).get("items") or []
+    if not items:
+        raise Incidencia("YouTube no encuentra el canal (¿suspendido o restringido?)")
+    ch, ids, token = items[0], [], None
+    subidas = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+    while True:
+        extra = {"pageToken": token} if token else {}
+        page = api("playlistItems", clave, part="contentDetails", playlistId=subidas, maxResults=50, **extra)
+        ids += [i["contentDetails"]["videoId"] for i in page.get("items", [])]
+        token = page.get("nextPageToken")
+        if not token:
+            break
+    videos = []
+    for i in range(0, len(ids), 50):
+        videos += api("videos", clave, part="snippet,contentDetails,statistics,status", id=",".join(ids[i:i + 50])).get("items", [])
+    st = ch["statistics"]
+    canal = {
+        "subscribers": None if st.get("hiddenSubscriberCount") else int(st.get("subscriberCount", 0)),
+        "views": int(st.get("viewCount", 0)), "videos": int(st.get("videoCount", 0)),
+        "handle": (ch["snippet"].get("customUrl") or "").lstrip("@"),
+    }
+    return [e for e in map(ficha, videos) if e], canal
+
+
+def ficha(v):
+    """Convierte un vídeo de la API en una entrada del catálogo. None si no va en la web."""
+    if v["status"]["privacyStatus"] != "public" or v["snippet"].get("liveBroadcastContent", "none") != "none":
+        return None  # ocultos, privados y estrenos sin publicar nunca salen
+    secs = iso_seconds(v["contentDetails"]["duration"])
+    if secs < MIN_SECONDS:
+        return None
+    titulo = v["snippet"]["title"].strip()
+    kind, fmt = classify(titulo, secs)
+    e = {"id": v["id"], "title": titulo, "published": v["snippet"]["publishedAt"][:10], "published_at": v["snippet"]["publishedAt"],
+         "seconds": secs, "views": int(v["statistics"].get("viewCount", 0)), "kind": kind, "format": fmt}
+    # Estos vídeos no se pueden reproducir dentro de la web: el botón lleva a YouTube
+    if v["contentDetails"].get("contentRating", {}).get("ytRating") == "ytAgeRestricted" or not v["status"].get("embeddable", True):
+        e["solo_youtube"] = True
+    e["_miniaturas"] = {k: t["url"] for k, t in (v["snippet"].get("thumbnails") or {}).items()}
+    e["_descripcion"] = (v["snippet"].get("description") or "").strip()
+    return e
 
 
 def iso_seconds(iso):
     m = re.match(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
-    if not m:
-        return 0
-    d, h, mi, s = (int(x or 0) for x in m.groups())
+    d, h, mi, s = (int(x or 0) for x in m.groups()) if m else (0, 0, 0, 0)
     return d * 86400 + h * 3600 + mi * 60 + s
-
-
-def clock_seconds(text):
-    parts = [int(p) for p in text.split(":") if p.isdigit()]
-    total = 0
-    for p in parts:
-        total = total * 60 + p
-    return total
 
 
 def classify(title, seconds):
@@ -71,121 +132,10 @@ def classify(title, seconds):
     return kind, fmt
 
 
-def relative_to_date(text):
-    """'hace 3 d' / 'hace 2 sem.' / 'hace 1 m' / 'hace 1 a' -> fecha aproximada."""
-    m = re.search(r"(\d+)\s*(min|h|d|sem|m|a)", text or "")
-    if not m:
-        return None
-    n, u = int(m.group(1)), m.group(2)
-    days = {"min": 0, "h": 0, "d": n, "sem": 7 * n, "m": 30 * n, "a": 365 * n}[u]
-    return (NOW - dt.timedelta(days=days)).date().isoformat()
-
-
-def compact_to_int(text):
-    """'3,6 K' -> 3600, '1,2 M' -> 1200000, '911' -> 911."""
-    m = re.search(r"([\d.,]+)\s*([KM])?", (text or "").replace("\xa0", " "))
-    if not m:
-        return None
-    num = float(m.group(1).replace(".", "").replace(",", "."))
-    return int(num * {"K": 1e3, "M": 1e6}.get(m.group(2), 1))
-
-
-# ---------- Modo API ----------
-def api(path, **params):
-    params["key"] = KEY
-    url = "https://www.googleapis.com/youtube/v3/" + path + "?" + urllib.parse.urlencode(params)
-    return json.loads(get(url, headers={"User-Agent": UA["User-Agent"]}))
-
-
-def from_api():
-    ch = api("channels", part="statistics,contentDetails", forHandle=HANDLE)["items"][0]
-    st = ch["statistics"]
-    uploads = ch["contentDetails"]["relatedPlaylists"]["uploads"]
-    ids, token = [], None
-    while True:
-        params = {"part": "contentDetails", "playlistId": uploads, "maxResults": 50}
-        if token:
-            params["pageToken"] = token
-        page = api("playlistItems", **params)
-        ids += [i["contentDetails"]["videoId"] for i in page["items"]]
-        token = page.get("nextPageToken")
-        if not token:
-            break
-    eps = []
-    for i in range(0, len(ids), 50):
-        res = api("videos", part="snippet,contentDetails,statistics", id=",".join(ids[i:i + 50]))
-        for v in res["items"]:
-            secs = iso_seconds(v["contentDetails"]["duration"])
-            if secs < MIN_SECONDS or v["snippet"].get("liveBroadcastContent") != "none":
-                continue
-            kind, fmt = classify(v["snippet"]["title"], secs)
-            eps.append({
-                "id": v["id"], "title": v["snippet"]["title"].strip(),
-                "published": v["snippet"]["publishedAt"][:10], "seconds": secs,
-                "views": int(v["statistics"].get("viewCount", 0)), "kind": kind, "format": fmt,
-            })
-    channel = {
-        "subscribers": None if st.get("hiddenSubscriberCount") else int(st["subscriberCount"]),
-        "views": int(st["viewCount"]), "videos": int(st["videoCount"]),
-    }
-    return eps, channel, True
-
-
-# ---------- Modo sin clave ----------
-def from_public_page(previous):
-    html = get(f"https://www.youtube.com/@{HANDLE}/videos").decode("utf-8", "ignore")
-    m = re.search(r"var ytInitialData = (\{.*?\});</script>", html, re.S)
-    if not m:
-        raise RuntimeError("No se encuentra ytInitialData (¿página de consentimiento?)")
-    data = json.loads(m.group(1))
-    found = []
-
-    def walk(o):
-        if isinstance(o, dict):
-            if "lockupViewModel" in o:
-                found.append(o["lockupViewModel"])
-                return
-            for v in o.values():
-                walk(v)
-        elif isinstance(o, list):
-            for v in o:
-                walk(v)
-
-    walk(data)
-    prev = {e["id"]: e for e in previous}
-    eps = []
-    for lv in found:
-        vid = lv.get("contentId")
-        meta = lv.get("metadata", {}).get("lockupMetadataViewModel", {})
-        title = (meta.get("title") or {}).get("content", "").strip()
-        rows = meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows", [])
-        parts = [p.get("text", {}).get("content", "") for r in rows for p in r.get("metadataParts", [])]
-        dur = re.search(r'"thumbnailBadgeViewModel":\s*\{"text":\s*"([\d:]+)"', json.dumps(lv))
-        if not vid or not title or not dur:
-            continue
-        secs = clock_seconds(dur.group(1))
-        if secs < MIN_SECONDS:
-            continue
-        rel = next((p for p in parts if p.startswith("hace")), "")
-        views_txt = next((p for p in reversed(parts) if re.match(r"^[\d.,]+(\s|\xa0)?[KM]?$", p.strip())), "")
-        old = prev.get(vid, {})
-        kind, fmt = classify(title, secs)
-        eps.append({
-            "id": vid, "title": title,
-            "published": old.get("published") if old.get("published") and not old.get("approx") else relative_to_date(rel),
-            "approx": not (old.get("published") and not old.get("approx")),
-            "seconds": secs, "views": compact_to_int(views_txt) or old.get("views", 0),
-            "kind": kind, "format": fmt,
-        })
-    # Conserva los episodios antiguos que ya no salen en la página
-    seen = {e["id"] for e in eps}
-    eps += [e for e in previous if e["id"] not in seen]
-    return eps, None, False
-
+# ---------- Catálogo ----------
 
 def slugify(text, max_len=80):
     """'1 COMUNISTA vs 5 LIBERALES | Eduardo Garzón' -> '1-comunista-vs-5-liberales-eduardo-garzon'."""
-    import unicodedata
     t = unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
     t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
     if len(t) > max_len:
@@ -193,79 +143,190 @@ def slugify(text, max_len=80):
     return t or "episodio"
 
 
-def assign_slugs(eps, previous=()):
+def assign_slugs(eps, reservados=()):
     """Cada vídeo conserva su dirección (/episodios/<slug>/) aunque cambie el título en YouTube."""
-    old = {e["id"]: e.get("slug") for e in previous if e.get("slug")}
-    used = set()
-    for e in sorted(eps, key=lambda e: (e.get("published") or "9999", e["id"])):
-        slug = e.get("slug") or old.get(e["id"])
-        if not slug or slug in used:
-            base = slugify(e["title"])
-            slug, n = base, 2
-            while slug in used:
-                slug, n = f"{base}-{n}", n + 1
+    used = set(reservados)
+    pendientes = []
+    for e in eps:
+        if e.get("slug") and e["slug"] not in used:
+            used.add(e["slug"])
+        else:
+            pendientes.append(e)
+    for e in sorted(pendientes, key=lambda e: (e.get("published") or "9999", e["id"])):
+        base, n = slugify(e["title"]), 2
+        slug = base
+        while slug in used:
+            slug, n = f"{base}-{n}", n + 1
         e["slug"] = slug
         used.add(slug)
     return eps
 
 
-def download_thumbs(eps):
-    THUMBS.mkdir(parents=True, exist_ok=True)
-    # Versión grande (1280×720) de los programas, para la imagen al compartir en redes y WhatsApp
-    hd = THUMBS.parent / "ep-hd"
-    hd.mkdir(parents=True, exist_ok=True)
-    for e in eps:
-        path = hd / f"{e['id']}.jpg"
-        if e.get("kind") != "programa" or path.exists():
+def fusionar(previos, nuevos, hoy, conservar=(), aceptar_bajas=False):
+    """Une el catálogo guardado con lo que hoy es público en YouTube. Devuelve (catálogo, ids recién retirados)."""
+    if not nuevos:
+        raise Incidencia("YouTube no devuelve ningún vídeo")
+    por_id = {e["id"]: e for e in previos}
+    vistos = {e["id"] for e in nuevos}
+    activos = [e for e in previos if e.get("estado") != "retirado" and not e.get("sin_youtube")]
+    faltan = [e for e in activos if e["id"] not in vistos]
+    bajas = [e for e in faltan if e["id"] not in conservar]
+    limite = max(MAX_BAJAS, len(activos) * 5 // 100)
+    if len(faltan) > limite and not aceptar_bajas:
+        raise Incidencia(f"Han desaparecido {len(faltan)} vídeos de golpe (límite: {limite})")
+
+    out = []
+    for e in nuevos:
+        slug = por_id.get(e["id"], {}).get("slug")
+        out.append({**e, "slug": slug} if slug else dict(e))
+    for e in previos:
+        if e["id"] in vistos:
             continue
-        for size in ("maxresdefault", "sddefault", "hqdefault"):
-            try:
-                data = get(f"https://i.ytimg.com/vi/{e['id']}/{size}.jpg")
-                if len(data) > 5000:  # YouTube devuelve una imagen gris diminuta si no existe ese tamaño
-                    path.write_bytes(data)
-                    break
-            except Exception:  # noqa: BLE001
+        if e["id"] in conservar and e.get("title"):
+            quieto = {k: v for k, v in e.items() if k not in ("estado", "fuera_desde", "views")}
+            out.append({**quieto, "sin_youtube": True})
+        else:
+            fuera = e.get("fuera_desde") or hoy.isoformat()
+            retirado = {**e, "estado": "retirado", "fuera_desde": fuera}
+            if (hoy - dt.date.fromisoformat(fuera)).days >= DIAS_GRACIA:  # solo queda la dirección, para no reutilizarla
+                retirado = {k: retirado[k] for k in ("id", "slug", "estado", "fuera_desde")}
+            retirado.pop("sin_youtube", None)
+            out.append(retirado)
+    reservados = {e["slug"] for e in out if e.get("estado") == "retirado"}
+    assign_slugs([e for e in out if e.get("estado") != "retirado"], reservados)
+    out.sort(key=lambda e: (e.get("published") or "", e["id"]), reverse=True)
+    return out, [e["id"] for e in bajas]
+
+
+def purgar(eps, hoy, root):
+    """Borra del repositorio los archivos de los vídeos retirados hace más de DIAS_GRACIA días."""
+    borrados = []
+    for e in eps:
+        if e.get("estado") != "retirado" or (hoy - dt.date.fromisoformat(e["fuera_desde"])).days < DIAS_GRACIA:
+            continue
+        for p in (root / "data/videos" / f"{e['id']}.json", root / "img/ep" / f"{e['id']}.jpg", root / "img/ep-hd" / f"{e['id']}.jpg"):
+            if p.exists():
+                p.unlink()
+                borrados.append(p.name)
+    return borrados
+
+
+# ---------- Descripción y capítulos ----------
+
+MARCA = re.compile(r"^\W*((?:\d{1,2}:)?\d{1,2}:\d{2})\)?(?:\s*[-–—]\s*(?:\d{1,2}:)?\d{1,2}:\d{2})?[\s\-–—:·|►▶*]*(.+)$")
+
+
+def capitulos(desc, duracion):
+    """Capítulos escritos en la descripción, con las reglas de YouTube: al menos 3, en orden y dentro del vídeo."""
+    caps = []
+    for linea in desc.splitlines():
+        m = MARCA.match(linea.strip())
+        if not m:
+            continue
+        seg = 0
+        for parte in m[1].split(":"):
+            seg = seg * 60 + int(parte)
+        titulo = m[2].replace("**", "").strip()
+        if titulo and seg < duracion and (not caps or seg > caps[-1][0]):
+            caps.append([seg, titulo])
+    if len(caps) < 3:
+        return []
+    return caps if caps[0][0] == 0 else [[0, "Inicio"]] + caps
+
+
+def guardar_fichas(eps, root):
+    """Descripción y capítulos de cada programa en data/videos/<id>.json. No toca la transcripción."""
+    for e in eps:
+        desc = e.pop("_descripcion", None)
+        if desc is None or e.get("kind") != "programa":
+            continue
+        path = root / "data/videos" / f"{e['id']}.json"
+        antes = leer(path, {"id": e["id"], "transcript": []})
+        ahora = {**antes, "title": e["title"], "published": e["published"], "seconds": e["seconds"], "description": desc,
+                 "chapters": capitulos(desc, e["seconds"])}
+        if ahora != antes:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(ahora, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+# ---------- Miniaturas ----------
+
+def miniaturas(eps, root, bajar=pedir):
+    """Guarda las miniaturas que faltan y refresca las de los programas recientes, por si las habéis cambiado."""
+    recientes = {e["id"] for e in [x for x in eps if x.get("kind") == "programa"][:RECIENTES]}
+    for e in eps:
+        urls = e.pop("_miniaturas", None) or {}
+        planes = [("ep", ("medium", "high"))]
+        if e.get("kind") == "programa":
+            planes.append(("ep-hd", ("maxres", "standard", "high")))
+        for carpeta, tamanos in planes:
+            path = root / "img" / carpeta / f"{e['id']}.jpg"
+            if path.exists() and e["id"] not in recientes:
                 continue
-    for e in eps:
-        path = THUMBS / f"{e['id']}.jpg"
-        if path.exists():
-            continue
-        for size in ("mqdefault", "hqdefault"):
-            try:
-                path.write_bytes(get(f"https://i.ytimg.com/vi/{e['id']}/{size}.jpg"))
+            for t in tamanos:
+                if t not in urls:
+                    continue
+                try:
+                    datos = bajar(urls[t])
+                except Incidencia as err:
+                    print("  miniatura no disponible", e["id"], t, err, file=sys.stderr)
+                    continue
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if len(datos) > 1500 and (not path.exists() or path.read_bytes() != datos):
+                    path.write_bytes(datos)
                 break
-            except Exception as err:  # noqa: BLE001
-                print("  miniatura no disponible", e["id"], size, err, file=sys.stderr)
+
+
+# ---------- Proceso ----------
+
+def leer(path, defecto):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else defecto
+
+
+def ids_a_conservar(root):
+    manual = leer(root / "content/episodios-estado.json", {}).get("conservar", [])
+    panel = leer(root / "data/panel.json", {}).get("episodios", [])
+    return set(manual) | {e["id"] for e in panel if e.get("conservar")}
+
+
+def actualizar(nuevos, canal, root=ROOT, ahora=None, aceptar_bajas=False, bajar=pedir):
+    ahora = ahora or dt.datetime.now(dt.timezone.utc)
+    hoy, data = ahora.date(), root / "data"
+    ep_file = data / "episodios.json"
+    eps, bajas = fusionar(leer(ep_file, []), nuevos, hoy, ids_a_conservar(root), aceptar_bajas)
+    miniaturas(eps, root, bajar)
+    guardar_fichas(eps, root)
+    borrados = purgar(eps, hoy, root)
+    activos = [e for e in eps if e.get("estado") != "retirado"]
+    data.mkdir(exist_ok=True)
+    ep_file.write_text(json.dumps(eps, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ultimo = next((e for e in activos if e["kind"] == "programa"), activos[0])
+    (data / "youtube.json").write_text(json.dumps({
+        "updated": ahora.isoformat(timespec="seconds"), "channel": canal,
+        "latest": {k: ultimo.get(k) for k in ("id", "title", "published")},
+        "videos": {e["id"]: {"views": e["views"]} for e in activos if e.get("views")},
+    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{len(activos)} vídeos ({sum(e['kind'] == 'programa' for e in activos)} programas).")
+    if bajas:
+        print("Retirados de la web porque ya no son públicos en YouTube:", ", ".join(bajas))
+    if borrados:
+        print("Archivos borrados de vídeos retirados:", ", ".join(borrados))
+    return eps
 
 
 def main():
-    DATA.mkdir(exist_ok=True)
-    ep_file, yt_file = DATA / "episodios.json", DATA / "youtube.json"
-    previous = json.loads(ep_file.read_text(encoding="utf-8")) if ep_file.exists() else []
-    old_yt = json.loads(yt_file.read_text(encoding="utf-8")) if yt_file.exists() else {}
-
-    if KEY:
-        eps, channel, exact = from_api()
-    else:
-        print("Sin YOUTUBE_API_KEY: uso la página pública (30 últimos vídeos).")
-        eps, channel, exact = from_public_page(previous)
-        channel = old_yt.get("channel") or {"subscribers": SITE["stats"]["subscribers"], "views": None, "videos": None}
-
-    eps.sort(key=lambda e: (e.get("published") or "", e["id"]), reverse=True)
-    assign_slugs(eps, previous)
-    download_thumbs(eps)
-    ep_file.write_text(json.dumps(eps, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-
-    latest = next((e for e in eps if e["kind"] == "programa"), eps[0] if eps else None)
-    yt = {
-        "updated": NOW.isoformat(timespec="seconds") if exact else old_yt.get("updated"),
-        "channel": channel,
-        "latest": {"id": latest["id"], "title": latest["title"], "published": latest["published"]} if latest else None,
-        "videos": {e["id"]: {"views": e["views"]} for e in eps if e.get("views")},
-    }
-    yt_file.write_text(json.dumps(yt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(eps)} vídeos ({sum(e['kind'] == 'programa' for e in eps)} programas). Modo {'API' if exact else 'público'}.")
+    clave = os.environ.get("YOUTUBE_API_KEY", "").strip()
+    if not clave:
+        print("Sin YOUTUBE_API_KEY no se actualiza nada: la web sigue con los últimos datos guardados.")
+        return 0
+    try:
+        nuevos, canal = leer_canal(clave, SITE["youtube_channel_id"])
+        actualizar(nuevos, canal, aceptar_bajas=os.environ.get("ACEPTAR_BAJAS", "").lower() in ("1", "true", "si", "sí"))
+    except Incidencia as err:
+        print(f"INCIDENCIA: {err}. No he cambiado nada: la web conserva el catálogo anterior.", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -1,0 +1,5 @@
+{
+  "_ayuda": "Ids de YouTube. «ocultar»: el episodio sigue en YouTube pero no sale en la web. «conservar»: sigue en la web aunque YouTube lo quite (por defecto, lo que deja de ser público en YouTube se retira de la web). Lo mismo se puede hacer desde el panel → Episodios.",
+  "ocultar": [],
+  "conservar": []
+}

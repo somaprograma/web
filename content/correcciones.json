@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Correcciones de la transcripción automática. Cada par es [lo que escribe YouTube (expresión regular), cómo debe quedar]. Se aplican al generar la web; los archivos de data/videos no se tocan.",
+  "_ayuda": "«reglas» corrige la transcripción automática y «titulos» los títulos de YouTube. Cada par es [lo que hay (expresión regular), cómo debe quedar]. Se aplican al generar la web; los archivos de data/ no se tocan. En «titulos» están las palabras que en YouTube se escriben raras para esquivar su algoritmo: en la web no hace falta y nadie las busca así.",
   "reglas": [
     ["(?i)\\bonly ?fans\\b", "OnlyFans"],
     ["\\bOriols\\b", "Orriols"],
@@ -7,5 +7,10 @@
     ["\\b[Cc]risper\\b", "CRISPR"],
     ["\\b[Rr]edpil(l?)(s?)\\b", "red pill\\2"],
     ["\\bArmesillaConde\\b", "Armesilla Conde"]
+  ],
+  "titulos": [
+    ["Prostit\\+ción", "Prostitución"],
+    ["PR\\*STITUCI\\*N|P40\\$T1TUC10N", "PROSTITUCIÓN"],
+    ["DR0G4S", "DROGAS"]
   ]
 }

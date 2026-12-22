@@ -1,5 +1,5 @@
 // SOMA — interacción de la web (sin librerías ni servicios de terceros).
-// 1. Menú móvil · 2. Datos en vivo de YouTube · 3. Reproductor ligero y saltos a un momento · 4. Fichas (dialogs)
+// 1. Menú móvil · 2. Compartir · 3. Reproductor ligero y saltos a un momento · 4. Fichas (dialogs)
 // 5. Archivo (buscador, filtros y búsqueda en transcripciones) · 6. Formularios que guardan en Supabase
 // 7. Buscar dentro de un episodio · 8. Votación de temas · 9. Contador de visitas anónimo · 10. Imprimir
 
@@ -12,12 +12,8 @@
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function compact(n) {
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.', ',').replace(',0', '') + ' M';
-    if (n >= 1e3) return Math.round(n / 1e3) + ' K';
-    return String(n);
-  }
-  function full(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  // Minúsculas y sin tildes. Tiene que dar lo mismo que sin_acentos() en build.py, que prepara el índice del buscador.
+  function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 
   // ---------- 1. Menú móvil ----------
   var menuBtn = $('.menu-btn');
@@ -34,27 +30,8 @@
     window.addEventListener('resize', function () { if (window.innerWidth > 900 && !menu.hidden) setMenu(false); });
   }
 
-  // ---------- 2. Datos en vivo de YouTube ----------
-  function applyYoutube(data) {
-    var ch = data.channel || {};
-    $all('[data-channel]').forEach(function (el) {
-      var k = el.getAttribute('data-channel');
-      if (typeof ch[k] === 'number') el.textContent = k === 'subscribers' ? full(ch[k]) : compact(ch[k]);
-    });
-    var vids = data.videos || {};
-    $all('[data-views]').forEach(function (el) {
-      var v = vids[el.getAttribute('data-views')];
-      if (v && typeof v.views === 'number') el.textContent = compact(v.views);
-    });
-  }
-  if ($('[data-channel], [data-views]')) {
-    fetch('/data/youtube.json', { cache: 'no-cache' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d) applyYoutube(d); })
-      .catch(function () { /* se quedan las cifras del HTML */ });
-  }
-
-  // Compartir: menú nativo en el móvil (WhatsApp, etc.); en ordenador copia el enlace
+  // ---------- 2. Compartir ----------
+  // Menú nativo en el móvil (WhatsApp, etc.); en ordenador copia el enlace
   function shareLink(url, title, btn) {
     var done = function (msg) {
       if (!btn) return;
@@ -170,24 +147,28 @@
     var chips = $all('[data-filter-format]');
     var params = new URLSearchParams(location.search);
     var state = { q: params.get('q') || '', format: params.get('formato') || '', sort: params.get('orden') === 'views' ? 'views' : 'date', full: params.get('todo') !== '1' };
-    var norm = function (s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+    var texts = items.map(function (li) { return norm(li.getAttribute('data-text')); });
+    var order = 'date';  // así vienen ya ordenados en el HTML
 
     var run = function () {
       var words = norm(state.q).split(/\s+/).filter(Boolean);
       var shown = 0;
-      var sorted = items.slice().sort(function (a, b) {
-        if (state.sort === 'views') return (+b.getAttribute('data-views')) - (+a.getAttribute('data-views'));
-        return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
-      });
-      sorted.forEach(function (li) {
-        var text = norm(li.getAttribute('data-text'));
+      items.forEach(function (li, i) {
         var ok = (!state.format || li.getAttribute('data-format') === state.format) &&
           (!state.full || li.getAttribute('data-kind') === 'programa') &&
-          words.every(function (w) { return text.indexOf(w) !== -1; });
+          words.every(function (w) { return texts[i].indexOf(w) !== -1; });
         li.hidden = !ok;
         if (ok) shown++;
-        list.appendChild(li);
       });
+      if (state.sort !== order) {
+        order = state.sort;
+        var frag = document.createDocumentFragment();
+        items.slice().sort(function (a, b) {
+          if (order === 'views') return (+b.getAttribute('data-views')) - (+a.getAttribute('data-views'));
+          return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+        }).forEach(function (li) { frag.appendChild(li); });
+        list.appendChild(frag);
+      }
       count.textContent = shown + (shown === 1 ? ' vídeo' : ' vídeos');
       empty.hidden = shown !== 0 || !state.q;
       searchSaid(state.q);
@@ -200,21 +181,38 @@
       if (params.get('dicho') === '1' && state.q) p.set('dicho', '1');
       history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
     };
-    // Búsqueda dentro de lo dicho en los programas: el índice (varios MB) solo se descarga al buscar
-    var said = $('#said'), saidList = $('#said-list'), saidCount = $('#said-count');
-    var index = null, loading = null, lastSaid = null;
-    var loadIndex = function () {
-      if (!loading) loading = fetch('/data/busqueda.json').then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (d) {
-        d.forEach(function (ep) { ep.n = ep.x.map(function (s) { return norm(s[1]); }); });
-        index = d; return d;
+    // Búsqueda dentro de lo dicho en los programas (ver write_search en build.py). Un índice de pocos KB, según las dos primeras
+    // letras, dice en qué programas sale cada palabra; el texto de un programa solo se descarga para enseñar sus momentos.
+    var said = $('#said'), saidList = $('#said-list'), saidCount = $('#said-count'), saidMore = $('#said-more');
+    var PAGE = 6, files = {}, lastSaid = null, saidTimer = null;
+    var getFile = function (name) {
+      if (!files[name]) {
+        files[name] = fetch('/data/buscador/' + name).then(function (r) {
+          if (r.status === 404) return null;  // nadie ha dicho una palabra que empiece por esas letras
+          if (!r.ok) throw new Error(r.status);
+          return r.json();
+        });
+        files[name].catch(function () { delete files[name]; });
+      }
+      return files[name];
+    };
+    // En qué programas sale una palabra y cuántas veces: {programa: veces}. Con 3 letras o más vale cualquier final (impuest → impuestos)
+    var wordHits = function (w, open) {
+      return getFile('i-' + w.slice(0, 2) + '.json').then(function (shard) {
+        var out = {};
+        Object.keys(shard || {}).forEach(function (k) {
+          if (open && w.length > 2 ? k.indexOf(w) !== 0 : k !== w) return;
+          for (var i = 0; i < shard[k].length; i += 2) out[shard[k][i]] = (out[shard[k][i]] || 0) + shard[k][i + 1];
+        });
+        return out;
       });
-      return loading;
     };
     var isWordChar = function (c) { return /[a-z0-9ñ]/.test(c || ''); };
     var findAll = function (hay, needle) {
       var out = [], i = hay.indexOf(needle);
       while (i !== -1) {
-        if (!isWordChar(hay.charAt(i - 1))) out.push(i);
+        // Empieza palabra; con dos letras («IA») tiene que ser la palabra entera
+        if (!isWordChar(hay.charAt(i - 1)) && (needle.length > 2 || !isWordChar(hay.charAt(i + needle.length)))) out.push(i);
         i = hay.indexOf(needle, i + 1);
       }
       return out;
@@ -232,63 +230,93 @@
       });
       el.appendChild(document.createTextNode(text.slice(last)));
     };
+    // Pinta un programa con los momentos en los que se dice. Devuelve false si al leer el texto resulta que no sale (frases)
+    var drawEpisode = function (ep, segs, needles) {
+      var hits = segs.filter(function (s) { var n = norm(s[1]); return needles.some(function (nd) { return findAll(n, nd).length; }); });
+      if (!hits.length) return false;
+      var li = document.createElement('li'); li.className = 'said-ep';
+      var h = document.createElement('h3'); var a = document.createElement('a');
+      a.href = ep.u; a.textContent = ep.t; h.appendChild(a);
+      var c = document.createElement('span'); c.className = 'said-n'; c.textContent = hits.length + (hits.length === 1 ? ' momento' : ' momentos');
+      h.appendChild(c); li.appendChild(h);
+      var ul = document.createElement('ul'); ul.className = 'said-moments';
+      var addMoments = function (from, to) {
+        hits.slice(from, to).forEach(function (seg) {
+          var item = document.createElement('li'), link = document.createElement('a');
+          link.href = ep.u + '?t=' + seg[0];
+          var ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = clockText(seg[0]);
+          var q2 = document.createElement('span'); highlight(q2, seg[1], needles);
+          link.appendChild(ts); link.appendChild(document.createTextNode(' ')); link.appendChild(q2);
+          var sh = document.createElement('button'); sh.type = 'button'; sh.className = 'share-mini';
+          sh.textContent = 'Compartir'; sh.setAttribute('aria-label', 'Compartir este momento (' + clockText(seg[0]) + ')');
+          sh.addEventListener('click', function () {
+            shareLink(location.origin + ep.u + '?t=' + seg[0], ep.t + ' (desde ' + clockText(seg[0]) + ') — SOMA', sh);
+          });
+          item.appendChild(link); item.appendChild(sh); ul.appendChild(item);
+        });
+      };
+      addMoments(0, 3);
+      li.appendChild(ul);
+      if (hits.length > 3) {
+        var more = document.createElement('button'); more.type = 'button'; more.className = 'said-more';
+        more.textContent = 'Ver los ' + hits.length + ' momentos';
+        more.addEventListener('click', function () { addMoments(3, hits.length); more.remove(); });
+        li.appendChild(more);
+      }
+      saidList.appendChild(li);
+      return true;
+    };
     var searchSaid = function (raw) {
-      if (!said) return;
+      clearTimeout(saidTimer);
       var needle = norm(raw).replace(/["«»]/g, '').replace(/\s+/g, ' ').trim();
-      if (needle.length < 3) { said.hidden = true; lastSaid = null; return; }
+      var words = needle.match(/[a-z0-9]{2,}/g) || [];
+      saidMore.hidden = true;
+      if (!words.length) { said.hidden = true; lastSaid = null; return; }
       if (needle === lastSaid) return;
       lastSaid = needle;
       said.hidden = false;
-      if (!index) { saidCount.textContent = 'Buscando en las transcripciones…'; saidList.innerHTML = ''; }
-      loadIndex().then(function (eps) {
+      saidList.textContent = '';
+      saidCount.textContent = 'Buscando en las transcripciones…';
+      saidTimer = setTimeout(function () { findSaid(raw.trim(), needle, words); }, 200);  // mientras se escribe no se descarga nada
+    };
+    var findSaid = function (raw, needle, words) {
+      var phrase = needle.indexOf(' ') !== -1;
+      // «only fans» también encuentra «onlyfans» (y al revés no hace falta: sin espacios ya coincide)
+      var joined = needle.replace(/[^a-z0-9]/g, '');
+      var needles = phrase ? [needle, joined] : [needle];
+      var fail = function () { if (lastSaid === needle) { lastSaid = null; saidCount.textContent = 'No se ha podido cargar la búsqueda en transcripciones. Inténtalo de nuevo.'; } };
+      Promise.all([getFile('episodios.json')].concat(
+        words.map(function (w, i) { return wordHits(w, i === words.length - 1); }), phrase ? [wordHits(joined, true)] : []
+      )).then(function (res) {
         if (lastSaid !== needle) return;
-        var groups = [], total = 0;
-        // «only fans» también encuentra «onlyfans» (y al revés no hace falta: sin espacios ya coincide)
-        var needles = needle.indexOf(' ') !== -1 ? [needle, needle.replace(/ /g, '')] : [needle];
-        eps.forEach(function (ep) {
-          var hits = [];
-          ep.n.forEach(function (txt, i) { if (needles.some(function (nd) { return findAll(txt, nd).length; })) hits.push(i); });
-          if (hits.length) { groups.push({ ep: ep, hits: hits }); total += hits.length; }
-        });
-        groups.sort(function (a, b) { return b.hits.length - a.hits.length || b.ep.d.localeCompare(a.ep.d); });
-        saidList.innerHTML = '';
-        saidCount.textContent = total
-          ? '«' + raw.trim() + '» aparece ' + total + (total === 1 ? ' vez' : ' veces') + ' en ' + groups.length + (groups.length === 1 ? ' programa' : ' programas') + '.'
-          : 'Nadie lo ha dicho todavía en un programa (o la transcripción automática lo escribió de otra forma).';
-        groups.slice(0, 40).forEach(function (g) {
-          var li = document.createElement('li'); li.className = 'said-ep';
-          var h = document.createElement('h3'); var a = document.createElement('a');
-          a.href = g.ep.u; a.textContent = g.ep.t; h.appendChild(a);
-          var c = document.createElement('span'); c.className = 'said-n'; c.textContent = g.hits.length + (g.hits.length === 1 ? ' momento' : ' momentos');
-          h.appendChild(c); li.appendChild(h);
-          var ul = document.createElement('ul'); ul.className = 'said-moments';
-          var addMoments = function (from, to) {
-            g.hits.slice(from, to).forEach(function (i) {
-              var seg = g.ep.x[i], item = document.createElement('li'), link = document.createElement('a');
-              link.href = g.ep.u + '?t=' + seg[0];
-              var ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = clockText(seg[0]);
-              var q2 = document.createElement('span'); highlight(q2, seg[1], needles);
-              link.appendChild(ts); link.appendChild(document.createTextNode(' ')); link.appendChild(q2);
-              var sh = document.createElement('button'); sh.type = 'button'; sh.className = 'share-mini';
-              sh.textContent = 'Compartir'; sh.setAttribute('aria-label', 'Compartir este momento (' + clockText(seg[0]) + ')');
-              sh.addEventListener('click', function () {
-                shareLink(location.origin + g.ep.u + '?t=' + seg[0], g.ep.t + ' (desde ' + clockText(seg[0]) + ') — SOMA', sh);
-              });
-              item.appendChild(link); item.appendChild(sh); ul.appendChild(item);
-            });
-          };
-          addMoments(0, 3);
-          li.appendChild(ul);
-          if (g.hits.length > 3) {
-            var more = document.createElement('button'); more.type = 'button'; more.className = 'said-more';
-            more.textContent = 'Ver los ' + g.hits.length + ' momentos';
-            more.addEventListener('click', function () { addMoments(3, g.hits.length); more.remove(); });
-            li.appendChild(more);
-          }
-          saidList.appendChild(li);
-        });
-        if (params.get('dicho') === '1') { params.delete('dicho'); said.scrollIntoView({ block: 'start' }); }
-      }).catch(function () { saidCount.textContent = 'No se ha podido cargar la búsqueda en transcripciones. Recarga la página.'; });
+        var eps = res[0], first = res[1], extra = phrase ? res[res.length - 1] : {}, total = 0;
+        var found = Object.keys(first).filter(function (k) { return res.slice(2, 1 + words.length).every(function (h) { return h[k]; }); });
+        Object.keys(extra).forEach(function (k) { if (found.indexOf(k) === -1) found.push(k); });
+        found.forEach(function (k) { total += first[k] || 0; });
+        found.sort(function (a, b) { return (first[b] || 0) - (first[a] || 0) || a - b; });
+        var none = 'Nadie lo ha dicho todavía en un programa (o la transcripción automática lo escribió de otra forma).';
+        if (!phrase && found.length) {
+          saidCount.textContent = '«' + raw + '» aparece ' + total + (total === 1 ? ' vez' : ' veces') + ' en ' + found.length + (found.length === 1 ? ' programa' : ' programas') + '.';
+        } else if (!found.length) saidCount.textContent = none;
+        var next = 0, drawn = 0;
+        // Va leyendo programas hasta enseñar PAGE; en las frases se saltan los que tienen las palabras pero no juntas
+        var step = function (want) {
+          if (lastSaid !== needle) return;
+          var batch = found.slice(next, next + PAGE);
+          next += batch.length;
+          return Promise.all(batch.map(function (k) { return getFile('t-' + eps[k].id + '.json'); })).then(function (list) {
+            if (lastSaid !== needle) return;
+            batch.forEach(function (k, i) { if (drawEpisode(eps[k], list[i] || [], needles)) { drawn++; want--; } });
+            if (want > 0 && next < found.length) return step(want);
+            saidMore.hidden = next >= found.length;
+            if (phrase) saidCount.textContent = !drawn && next >= found.length ? none
+              : '«' + raw + '» aparece en ' + drawn + (drawn === 1 ? ' programa' : ' programas') + (next < found.length ? ' de los ' + next + ' que hemos mirado.' : '.');
+            if (params.get('dicho') === '1') { params.delete('dicho'); said.scrollIntoView({ block: 'start' }); }
+          });
+        };
+        saidMore.onclick = function () { saidMore.hidden = true; step(PAGE).catch(fail); };
+        return step(PAGE);
+      }).catch(fail);
     };
 
     q.value = state.q; sort.value = state.sort; onlyFull.checked = state.full;
@@ -337,7 +365,25 @@
       ['input', 'change'].forEach(function (ev) { f.addEventListener(ev, function () { if (f.getAttribute('aria-invalid')) validate(f); }); });
     });
 
+    // Sin este script el envío pondría los datos en la dirección de la página: por eso el botón nace desactivado
+    var nojs = $('.form-nojs', form);
+    if (nojs) nojs.remove();
+    submit.disabled = false;
+
     var setStatus = function (msg, isError) { status.textContent = msg; status.classList.toggle('is-error', !!isError); };
+    // Si algo falla, la persona no pierde lo escrito: puede mandarlo desde su propio correo
+    var setFail = function (msg) {
+      var text = fields.filter(function (f) { return f.type !== 'checkbox' && f.value.trim(); }).map(function (f) {
+        var l = $('label[for="' + f.id + '"]', form);
+        return (l ? l.textContent.replace(/\([^)]*\)/g, '').trim() : f.name) + ': ' + f.value.trim();
+      }).join('\n\n');
+      var a = document.createElement('a');
+      a.href = 'mailto:' + CONTACT + '?subject=' + encodeURIComponent('Desde la web: ' + document.title.split(' — ')[0]) +
+        '&body=' + encodeURIComponent(text.length > 1200 ? text.slice(0, 1200) + '…' : text);
+      a.textContent = 'Enviarlo desde mi correo';
+      setStatus(msg + ' ', true);
+      status.appendChild(a);
+    };
     var setLoading = function (on) {
       submit.disabled = on;
       form.setAttribute('aria-busy', on ? 'true' : 'false');
@@ -354,10 +400,15 @@
       fields.forEach(function (f) { if (!validate(f) && !firstBad) firstBad = f; });
       if (firstBad) { setStatus('Revisa los campos marcados.', true); firstBad.focus(); return; }
 
-      // Antispam: campo trampa relleno o envío en menos de 3 segundos → se descarta en silencio
+      // Antispam. Campo trampa relleno: no se envía, pero se dice (a veces lo rellena el autocompletado de una persona real).
       var trap = $('[name="_gotcha"]', form);
-      if ((trap && trap.value) || Date.now() - loadedAt < 3000) { showDone(); return; }
+      if (trap && trap.value) { setFail('No hemos podido enviarlo desde aquí.'); return; }
+      // Envío en menos de 3 segundos: se espera lo que falta y se manda
+      setLoading(true);
+      setTimeout(send, Math.max(0, 3000 - (Date.now() - loadedAt)));
+    });
 
+    var send = function () {
       var payload = {}, datos = {};
       $all('input, select, textarea', form).forEach(function (f) {
         if (!f.name || f.name === '_gotcha') return;
@@ -368,7 +419,6 @@
       });
       if (Object.keys(datos).length) payload.datos = datos;
 
-      setLoading(true);
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = ctrl && setTimeout(function () { ctrl.abort(); }, 15000);
       fetch(SB_URL + '/rest/v1/' + table, {
@@ -382,14 +432,13 @@
           if (r.ok) { showDone(); return; }
           return r.json().catch(function () { return {}; }).then(function (b) {
             var limited = b && /demasiad/i.test(b.message || '');
-            setStatus(limited
-              ? 'Has enviado varios mensajes seguidos. Espera un rato o escríbenos a ' + CONTACT + '.'
-              : 'No hemos podido enviarlo. Inténtalo de nuevo o escríbenos a ' + CONTACT + '.', true);
+            setFail(limited ? 'Has enviado varios mensajes seguidos. Espera un rato o mándanoslo por correo.'
+              : 'No hemos podido enviarlo. Inténtalo de nuevo o mándanoslo por correo.');
           });
         })
-        .catch(function () { setLoading(false); setStatus('No hay conexión o el servidor no responde. Inténtalo de nuevo o escríbenos a ' + CONTACT + '.', true); })
+        .catch(function () { setLoading(false); setFail('No hay conexión o el servidor no responde. Inténtalo de nuevo o mándanoslo por correo.'); })
         .then(function () { if (timer) clearTimeout(timer); });
-    });
+    };
   });
 
   // Enlaces que preseleccionan una opción del formulario (modalidad / motivo)
@@ -409,10 +458,9 @@
   var trq = $('#tr-q');
   if (trq) {
     var trBody = $('#tr-body'), trDetails = $('#tr-details'), trCount = $('#tr-count');
-    var normQ = function (s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
     var lines = $all('p', trBody).map(function (p) {
       var text = p.textContent.replace(/^\s*[\d:]+\s*/, '');
-      return { p: p, ts: p.firstElementChild, text: text, n: normQ(text) };
+      return { p: p, ts: p.firstElementChild, text: text, n: norm(text) };
     });
     var paint = function (l, needle) {
       // reescribe el texto (con o sin resaltado) siempre como nodos de texto, nunca como HTML
@@ -430,7 +478,7 @@
     var marked = [];
     var tt;
     var trRun = function () {
-      var needle = normQ(trq.value.trim());
+      var needle = norm(trq.value.trim());
       marked.forEach(function (l) { paint(l, ''); });
       marked = [];
       if (needle.length < 2) { trCount.textContent = ''; lines.forEach(function (l) { l.p.hidden = false; }); return; }

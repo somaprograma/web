@@ -34,7 +34,7 @@ SITE = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
 BASE_URL = (os.environ.get("BASE_URL") or SITE["url"]).rstrip("/")
 if BASE_URL.startswith("http://"):
     BASE_URL = "https://" + BASE_URL[len("http://"):]
-STATIC = ["img", "fonts", "data", "styles.css", "b.css", "site.css", "app.js", "admin.js", "CNAME", "google3571464fc2f93fd7.html"]
+STATIC = ["img", "fonts", "styles.css", "b.css", "site.css", "app.js", "admin.js", "CNAME", "google3571464fc2f93fd7.html"]
 MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
           "septiembre", "octubre", "noviembre", "diciembre"]
 
@@ -47,50 +47,61 @@ def load(name, default):
 EQUIPO = load("content/equipo.json", [])
 APOYO = load("content/apoyo.json", {"vias": [], "gratis": []})
 PATROCINIO = load("content/patrocinio.json", {})
-EPISODIOS = load("data/episodios.json", [])
 YT_LIVE = load("data/youtube.json", {})
 ESTAD = load("data/estadisticas.json", {})  # YouTube Analytics (scripts/estadisticas.py); si falta, cifras a mano
-EXTRA_EPS = load("content/episodios-extra.json", [])
-_seen = {e["id"] for e in EPISODIOS}
-EPISODIOS += [e for e in EXTRA_EPS if e["id"] not in _seen]
-EPISODIOS.sort(key=lambda e: (e.get("published") or "0000", e["id"]), reverse=True)
 TEMAS = load("content/temas.json", [])
 INVITADOS = load("content/invitados.json", [])
 AGENDA = load("content/agenda.json", [])
-
-
-def agenda_remota():
-    """Fechas gestionadas desde el panel (/admin/ → Agenda, tabla Supabase "agenda"). Si falla, no pasa nada."""
-    import urllib.request
-    sb, key = SITE.get("supabase_url"), SITE.get("supabase_key")
-    if not sb or os.environ.get("SOMA_SIN_RED"):
-        return []
-    try:
-        req = urllib.request.Request(sb + "/rest/v1/rpc/agenda_publica", data=b"{}", method="POST",
-                                     headers={"apikey": key, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as r:
-            evs = json.load(r)
-        return [e for e in evs if isinstance(e, dict) and e.get("titulo") and e.get("inicio")]
-    except Exception as e:  # sin red, o el paso 6 de Supabase aún no ejecutado
-        print(f"Agenda del panel no disponible ({e.__class__.__name__}); uso solo content/agenda.json")
-        return []
-
-
 PODCAST = load("data/podcast.json", {})
-CORRECCIONES = [(re.compile(a), b) for a, b in load("content/correcciones.json", {}).get("reglas", [])]
+# Lo que decide el equipo desde /admin/ (agenda y episodios). Lo descarga scripts/panel.py; aquí no se usa la red.
+PANEL = load("data/panel.json", {})
+AGENDA_REMOTA = PANEL.get("agenda", [])
+_corr = load("content/correcciones.json", {})
+CORRECCIONES = [(re.compile(a), b) for a, b in _corr.get("reglas", [])]
+TITULOS = [(re.compile(a), b) for a, b in _corr.get("titulos", [])]
 
 
-def corregir(text):
-    for pat, rep in CORRECCIONES:
+def corregir(text, reglas=CORRECCIONES):
+    for pat, rep in reglas:
         text = pat.sub(rep, text)
     return text
 
 
+def limpiar_descripcion(text):
+    """Quita lo que en la web sobra: el enlace a nosotros mismos, marcas de formato (**, ###, ---) y tiempos sin rellenar (00:XX)."""
+    out = []
+    for ln in (text or "").splitlines():
+        if "somaprograma.com" in ln or re.match(r"\W*\d{1,2}:XX", ln) or re.fullmatch(r"\s*[-_*]{3,}\s*", ln):
+            continue
+        out.append(re.sub(r"^\s*#{1,6}\s+", "", ln.replace("**", "")))
+    return "\n".join(out).strip()
+
+
+def catalogo():
+    """Separa los episodios que se publican de los retirados (no están en YouTube, o el equipo los ha ocultado)."""
+    manual = load("content/episodios-estado.json", {})
+    panel = {p["id"]: p for p in PANEL.get("episodios", [])}
+    ocultos = set(manual.get("ocultar", [])) | {i for i, p in panel.items() if not p.get("visible", True)}
+    activos, retirados = [], []
+    for e in load("data/episodios.json", []):
+        if e.get("estado") == "retirado" or e["id"] in ocultos:
+            retirados.append(e)
+            continue
+        p = panel.get(e["id"], {})
+        activos.append({**e, "title": p.get("titulo") or corregir(e["title"], TITULOS), "resumen": p.get("resumen", ""),
+                        "destacado": p.get("destacado", False), "transcripcion": p.get("transcripcion", True)})
+    activos.sort(key=lambda e: (e.get("published") or "0000", e["id"]), reverse=True)
+    return activos, retirados
+
+
+EPISODIOS, RETIRADOS = catalogo()
 VIDEO_DATA = {}
-for _p in sorted((ROOT / "data" / "videos").glob("*.json")):
-    _d = json.loads(_p.read_text(encoding="utf-8"))
-    _d["transcript"] = [[_s, corregir(_t)] for _s, _t in _d.get("transcript", [])]
-    VIDEO_DATA[_d["id"]] = _d
+for _e in EPISODIOS:
+    _d = load(f"data/videos/{_e['id']}.json", None)
+    if _d:
+        _d["description"] = limpiar_descripcion(_d.get("description"))
+        _d["transcript"] = [[_s, corregir(_t)] for _s, _t in _d.get("transcript", [])] if _e["transcripcion"] else []
+        VIDEO_DATA[_e["id"]] = _d
 
 
 def _slugify(text, max_len=80):
@@ -99,18 +110,6 @@ def _slugify(text, max_len=80):
     t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
     return (t[:max_len].rsplit("-", 1)[0] if len(t) > max_len else t) or "episodio"
 
-
-_used = set()
-for _e in sorted(EPISODIOS, key=lambda e: (e.get("published") or "9999", e["id"])):
-    if not _e.get("slug") or _e["slug"] in _used:  # respaldo: los scripts de YouTube ya guardan el slug
-        base, n = _slugify(_e["title"]), 2
-        _e["slug"] = base
-        while _e["slug"] in _used:
-            _e["slug"], n = f"{base}-{n}", n + 1
-    _used.add(_e["slug"])
-    _vd = VIDEO_DATA.get(_e["id"])
-    if _vd and _vd.get("published") and _e.get("approx"):
-        _e["published"], _e["approx"] = _vd["published"], False
 
 esc = html.escape
 try:
@@ -295,6 +294,14 @@ def eps_for_guest(g):
 
 TOPIC_EPS = {t["id"]: eps_for_topic(t) for t in TEMAS}
 GUEST_EPS = {g["slug"]: eps_for_guest(g) for g in INVITADOS}
+EP_TOPICS, EP_GUESTS = {e["id"]: [] for e in EPISODIOS}, {e["id"]: [] for e in EPISODIOS}
+for _t in TEMAS:
+    for _e in TOPIC_EPS[_t["id"]]:
+        EP_TOPICS[_e["id"]].append(_t)
+for _g in INVITADOS:
+    for _e in GUEST_EPS[_g["slug"]]:
+        EP_GUESTS[_e["id"]].append(_g)
+BY_ID = {e["id"]: e for e in EPISODIOS}
 
 
 # ---------- componentes ----------
@@ -303,7 +310,7 @@ def ep_card(e, show_views=True, show_date=False):
     fmt = FORMAT_NAMES.get(e.get("format") or "", "")
     meta = [x for x in [fmt, duracion(e.get("seconds")) if e.get("seconds") else "",
                         fecha(e.get("published"), True) if show_date else ""] if x]
-    views = f'<span class="b-ep-views"><strong data-views="{esc(e["id"])}">{compact(e.get("views"))}</strong> visualizaciones</span>' if show_views and e.get("views") else ""
+    views = f'<span class="b-ep-views"><strong>{compact(e.get("views"))}</strong> visualizaciones</span>' if show_views and e.get("views") else ""
     return (
         f'<a class="ep" href="{ep_url(e)}">'
         f'<img class="ep-thumb" src="{thumb(e["id"])}" alt="" loading="lazy" width="320" height="180">'
@@ -319,14 +326,13 @@ def c_episodes_latest(n="3"):
 
 
 def c_episodes_top(n="3"):
-    eps = sorted((e for e in EPISODIOS if e.get("kind") == "programa"), key=lambda e: e.get("views") or 0, reverse=True)[: int(n)]
+    """Los más vistos. Los marcados como «destacado» en el panel van primero."""
+    eps = sorted((e for e in EPISODIOS if e.get("kind") == "programa"), key=lambda e: (e["destacado"], e.get("views") or 0), reverse=True)[: int(n)]
     return '<div class="b-eps">' + "".join(ep_card(e) for e in eps) + "</div>"
 
 
 def archive_text(e):
-    extra = [t["name"] for t in TEMAS if e in TOPIC_EPS.get(t["id"], [])] + \
-            [g["name"] for g in INVITADOS if e in GUEST_EPS.get(g["slug"], [])]
-    return " ".join([e["title"]] + extra).lower()
+    return " ".join([e["title"]] + [x["name"] for x in EP_TOPICS[e["id"]] + EP_GUESTS[e["id"]]]).lower()
 
 
 def c_archive(_=""):
@@ -368,6 +374,7 @@ def c_archive(_=""):
   <h2 class="said-h" id="said-h">Dicho en los programas</h2>
   <p class="b-small" id="said-count" aria-live="polite"></p>
   <ol class="said-list" id="said-list"></ol>
+  <p><button type="button" class="btn btn-line" id="said-more" hidden>Ver más programas</button></p>
   <p class="b-small said-note">Búsqueda en las transcripciones automáticas de {c_counts("transcritos")} programas. Pueden tener errores en nombres propios: si no encuentras algo, prueba con otra forma de escribirlo.</p>
 </section>
 """
@@ -384,7 +391,7 @@ def big(n):
 
 def c_stats(_=""):
     s = SITE["stats"]
-    subs = f'{s["subscribers"]:,}'.replace(",", ".")
+    subs = f'{(YT_LIVE.get("channel") or {}).get("subscribers") or s["subscribers"]:,}'.replace(",", ".")
     views = big(ESTAD["visualizaciones_ano"]) if ESTAD.get("visualizaciones_ano") else s["views_year"]
     att = f'{ESTAD["atencion_min"]} min' if ESTAD.get("atencion_min") else s["attention"]
     if ESTAD.get("horas_ano"):
@@ -394,7 +401,7 @@ def c_stats(_=""):
     return f"""<div class="wrap b-stats">
     <div class="stat"><span class="stat-num">{views}</span><span class="stat-label">visualizaciones en un año</span></div>
     <div class="stat"><span class="stat-num">{att}</span><span class="stat-label">de atención media</span></div>
-    <div class="stat"><span class="stat-num" data-channel="subscribers">{subs}</span><span class="stat-label">suscriptores</span></div>
+    <div class="stat"><span class="stat-num">{subs}</span><span class="stat-label">suscriptores</span></div>
     <div class="stat">{last}</div>
   </div>"""
 
@@ -666,7 +673,18 @@ def c_today(_=""):
     return f"{MONTHS[d.month - 1]} de {d.year}"
 
 
+def c_vota(que):
+    """Enlaces a la votación: solo salen si hay algún tema abierto en el panel."""
+    if not PANEL.get("votacion", True):
+        return ""
+    if que == "pie":
+        return '<a href="/vota/">Vota el próximo debate</a>'
+    return ('<li class="support-card"><h3>Vota</h3><p>Elige <strong>de qué hablamos</strong> en el próximo programa.</p>'
+            '<a class="support-cta" href="/vota/">Ir a la votación <span aria-hidden="true">→</span></a></li>')
+
+
 COMPONENTES = {
+    "vota": c_vota,
     "episodes_latest": c_episodes_latest, "episodes_top": c_episodes_top, "archive": c_archive,
     "stats": c_stats, "latest_id": c_latest_id, "latest_title": c_latest_title, "latest_poster": c_latest_poster,
     "latest_poster_img": c_latest_poster_img, "views_of": c_views_of,
@@ -703,18 +721,24 @@ def rich_description(text):
 
 
 def player_html(e):
+    poster, play = poster_img(thumb_hd(e["id"])), f'<span class="player-play" aria-hidden="true">{PLAY_SVG}</span>'
+    if e.get("sin_youtube"):
+        return (f'<div class="player ep-player">{poster}</div>'
+                '<p class="b-small player-note">Este programa ya no está en YouTube. Puedes escucharlo en las plataformas de abajo.</p>')
+    if e.get("solo_youtube"):  # con restricción de edad o sin permiso de inserción: dentro de la web no se reproduce
+        return (f'<div class="player ep-player"><a class="player-btn" href="{yt_url(e["id"])}" target="_blank" rel="noopener" '
+                f'aria-label="Ver en YouTube: {esc(e["title"])}">{poster}{play}</a></div>'
+                '<p class="b-small player-note">YouTube solo permite ver este vídeo en su propia web.</p>')
     return (f'<div class="player ep-player" id="reproductor" data-id="{esc(e["id"])}" data-title="{esc(e["title"])}">'
-            f'<button type="button" class="player-btn" aria-label="Reproducir: {esc(e["title"])}">'
-            f'{poster_img(thumb_hd(e["id"]))}'
-            f'<span class="player-play" aria-hidden="true">{PLAY_SVG}</span></button></div>')
+            f'<button type="button" class="player-btn" aria-label="Reproducir: {esc(e["title"])}">{poster}{play}</button></div>')
 
 
 def ep_topics(e):
-    return [t for t in TEMAS if e in TOPIC_EPS[t["id"]]]
+    return EP_TOPICS[e["id"]]
 
 
 def ep_guests(e):
-    return [g for g in INVITADOS if e in GUEST_EPS[g["slug"]]]
+    return EP_GUESTS[e["id"]]
 
 
 def tags_html(e):
@@ -729,12 +753,11 @@ def related(e, n=3):
         for o in TOPIC_EPS[t["id"]]:
             if o["id"] != e["id"] and o.get("kind") == "programa":
                 score[o["id"]] = score.get(o["id"], 0) + 1
-    by_id = {x["id"]: x for x in EPISODIOS}
-    picks = sorted(score, key=lambda i: (-score[i], -(by_id[i].get("views") or 0)))[:n]
+    picks = sorted(score, key=lambda i: (-score[i], -(BY_ID[i].get("views") or 0)))[:n]
     if len(picks) < n:
         picks += [x["id"] for x in sorted(EPISODIOS, key=lambda x: -(x.get("views") or 0))
                   if x.get("kind") == "programa" and x["id"] != e["id"] and x["id"] not in picks][: n - len(picks)]
-    return [by_id[i] for i in picks]
+    return [BY_ID[i] for i in picks]
 
 
 def podcast_buttons(e):
@@ -744,16 +767,32 @@ def podcast_buttons(e):
                    for k, label in names if links.get(k))
 
 
+TR_ORIGEN = {"auto": "Generada automáticamente: puede contener errores, sobre todo en nombres propios.",
+             "manual": "Subtítulos del canal.", "soma": "Transcripción del equipo de SOMA."}
+
+
+def retired_page(e):
+    """Página de un episodio retirado: sin título, texto ni imagen, para no seguir difundiendo lo que se ha quitado."""
+    body = f"""<section class="wrap page-hero">
+  <nav class="crumbs" aria-label="Estás en"><a href="/episodios/">Episodios</a></nav>
+  <h1 class="page-title">Este episodio ya no está disponible</h1>
+  <p class="lead b-narrow">Se ha retirado de la web de SOMA. Puedes ver el resto en el <a href="/episodios/">archivo de episodios</a>.</p>
+</section>
+<section class="wrap section-tight"><h2 class="b-sub topic-sub">Últimos programas</h2>{c_episodes_latest("3")}</section>"""
+    return ep_url(e), {"title": "Episodio no disponible — SOMA", "robots": "noindex",
+                       "description": "Este episodio se ha retirado de la web de SOMA."}, body, ""
+
+
 def episode_page(e):
     vd = VIDEO_DATA.get(e["id"], {})
     is_prog = e.get("kind") == "programa"
     fmt = FORMAT_NAMES.get(e.get("format") or "", "Programa" if is_prog else "Fragmento")
-    facts = [x for x in [fecha(e.get("published"), e.get("approx")), duracion(e.get("seconds")),
-                         f'<span data-views="{esc(e["id"])}">{compact(e.get("views"))}</span> visualizaciones' if e.get("views") else ""] if x]
+    facts = [x for x in [fecha(e.get("published")), duracion(e.get("seconds")),
+                         f'{compact(e.get("views"))} visualizaciones' if e.get("views") else ""] if x]
     desc = vd.get("description") or ""
     ct = clean_title(e["title"])
     guests = [g["name"] for g in ep_guests(e)]
-    texto = clean_text(desc)
+    texto = clean_text(e.get("resumen") or desc)
     if len(texto) >= 70:
         meta_desc = cut(texto)
     else:  # sin descripción útil en YouTube: se escribe una con lo que sabemos
@@ -776,7 +815,7 @@ def episode_page(e):
         lines = "".join(f'<p><a class="ts" href="?t={s}" data-seek="{s}">{clock(s)}</a> {esc(t)}</p>' for s, t in tr)
         tr_html = f"""<section class="ep-box ep-transcript" id="transcripcion" aria-labelledby="tr-h">
   <h2 class="ep-h" id="tr-h">Transcripción</h2>
-  <p class="b-small">Generada automáticamente por YouTube: puede contener errores, sobre todo en nombres propios. Pulsa una marca de tiempo para ir a ese momento.</p>
+  <p class="b-small">{TR_ORIGEN.get(vd.get("transcript_source"), TR_ORIGEN["auto"])} Pulsa una marca de tiempo para ir a ese momento.</p>
   <div class="tr-tools" role="search">
     <label class="visually-hidden" for="tr-q">Buscar en la transcripción</label>
     <input id="tr-q" class="arch-q tr-q" type="search" placeholder="Busca una palabra en este episodio…" autocomplete="off">
@@ -787,6 +826,8 @@ def episode_page(e):
   </details>
 </section>"""
 
+    lead = f'<p class="lead ep-lead">{esc(e["resumen"])}</p>' if e.get("resumen") else ""
+    ver = "" if e.get("sin_youtube") else f'\n      <a class="btn btn-line" href="{yt_url(e["id"])}" target="_blank" rel="noopener">Ver en YouTube</a>'
     rel = "".join(ep_card(x) for x in related(e))
     desc_html = (f'<section class="ep-box ep-desc" aria-labelledby="desc-h"><h2 class="ep-h" id="desc-h">Sobre este episodio</h2>'
                  f'{rich_description(desc)}</section>') if desc else ""
@@ -796,12 +837,12 @@ def episode_page(e):
   <header class="ep-head">
     <h1 class="ep-title">{esc(e['title'])}</h1>
     <p class="ep-facts">{' · '.join(facts)}</p>
+    {lead}
   </header>
   <div class="ep-layout">
     <div class="ep-main">
       {player_html(e)}
-      <p class="ep-actions"><button type="button" class="btn btn-gold" id="share-ep" data-share-title="{esc(e['title'])}">Compartir</button>
-      <a class="btn btn-line" href="{yt_url(e['id'])}" target="_blank" rel="noopener">Ver en YouTube</a>{podcast_buttons(e)}
+      <p class="ep-actions"><button type="button" class="btn btn-gold" id="share-ep" data-share-title="{esc(e['title'])}">Compartir</button>{ver}{podcast_buttons(e)}
       <a class="btn btn-line" href="/participa/">Quiero participar</a></p>
       {tags_html(e)}
       {desc_html}
@@ -817,11 +858,11 @@ def episode_page(e):
     ld = {
         "@context": "https://schema.org", "@type": "VideoObject", "name": ct,
         "description": (texto if len(texto) >= 70 else meta_desc)[:4900],
-        "thumbnailUrl": [BASE_URL + thumb(e["id"]), f"https://i.ytimg.com/vi/{e['id']}/hqdefault.jpg"],
-        "uploadDate": e.get("published") or None, "duration": iso_duration(e.get("seconds")),
+        "thumbnailUrl": [BASE_URL + thumb_hd(e["id"])],
+        "uploadDate": e.get("published_at") or e.get("published"), "duration": iso_duration(e.get("seconds")),
         "embedUrl": f"https://www.youtube-nocookie.com/embed/{e['id']}", "url": BASE_URL + ep_url(e),
         "publisher": {"@type": "Organization", "name": "SOMA", "logo": {"@type": "ImageObject", "url": BASE_URL + "/img/emblem.png"}},
-        "inLanguage": "es", "isFamilyFriendly": True,
+        "inLanguage": "es",
         "keywords": ", ".join([t["name"] for t in ep_topics(e)] + guests) or None,
         "actor": [{"@type": "Person", "name": n} for n in guests] or None,
     }
@@ -832,10 +873,10 @@ def episode_page(e):
         ld["hasPart"] = [{"@type": "Clip", "name": t, "startOffset": s, "endOffset": end,
                           "url": f"{BASE_URL}{ep_url(e)}?t={s}"} for (s, t), end in zip(chapters, ends)]
     ld = {k: v for k, v in ld.items() if v is not None}
-    ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
-    head = f'<script type="application/ld+json">{ld_json}</script>' + ld_script(crumbs_ld(("Episodios", "/episodios/"), (ct, ep_url(e))))
+    video = None if e.get("sin_youtube") else ld
+    head = (ld_script(ld) if video else "") + ld_script(crumbs_ld(("Episodios", "/episodios/"), (ct, ep_url(e))))
     meta = {"title": f"{ct} — SOMA" if len(ct) <= 58 else ct, "description": meta_desc, "lastmod": e.get("published"),
-            "priority": "0.7" if is_prog else "0.4", "og_type": "video.other"}
+            "priority": "0.7" if is_prog else "0.4", "og_type": "video.other", "video": video}
     if (ROOT / "img" / "ep-hd" / f"{e['id']}.jpg").exists():
         meta["image"], meta["image_w"], meta["image_h"] = f"/img/ep-hd/{e['id']}.jpg", "1280", "720"
     elif (ROOT / "img" / "ep" / f"{e['id']}.jpg").exists():
@@ -1059,14 +1100,36 @@ def llms_txt():
     return "\n".join(x for x in out if x != "> ") + "\n"
 
 
-def search_index():
-    """Índice para buscar palabras dentro de lo dicho en los programas completos (se carga solo al buscar)."""
-    out = []
-    for e in EPISODIOS:
-        tr = VIDEO_DATA.get(e["id"], {}).get("transcript")
-        if e.get("kind") == "programa" and tr:
-            out.append({"u": ep_url(e), "t": e["title"], "d": e.get("published") or "", "x": tr})
-    return out
+def sin_acentos(text):
+    """Igual que norm() en app.js: minúsculas y sin tildes. Las dos tienen que dar lo mismo para que el buscador encuentre."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not "̀" <= c <= "ͯ")
+
+
+def write_search(dest):
+    """Buscador en lo dicho en los programas, en trozos pequeños para que siga siendo rápido con cientos de episodios:
+      episodios.json   lista de programas; su posición es el número que usan los índices
+      i-<xx>.json      palabras que empiezan por esas dos letras → [programa, veces, programa, veces, …]
+      t-<id>.json      frases de un programa [[segundo, texto], …]; solo se descarga para enseñar sus momentos"""
+    dest.mkdir(parents=True, exist_ok=True)
+    eps = [e for e in EPISODIOS if e.get("kind") == "programa" and VIDEO_DATA.get(e["id"], {}).get("transcript")]
+    index = {}
+
+    def dump(name, data):
+        (dest / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+    for i, e in enumerate(eps):
+        tr, count = VIDEO_DATA[e["id"]]["transcript"], {}
+        for _, text in tr:
+            for w in re.findall(r"[a-z0-9]{2,}", sin_acentos(text)):
+                count[w] = count.get(w, 0) + 1
+        for w, n in count.items():
+            index.setdefault(w[:2], {}).setdefault(w, []).extend((i, n))
+        dump(f"t-{e['id']}.json", tr)
+    for prefix, words in index.items():
+        dump(f"i-{prefix}.json", words)
+    dump("episodios.json", [{"id": e["id"], "u": ep_url(e), "t": e["title"], "d": e.get("published") or ""} for e in eps])
+    return len(eps)
 
 
 def c_dossier_offers(_=""):
@@ -1078,7 +1141,7 @@ COMPONENTES.update({"dossier_offers": c_dossier_offers, "agenda": c_agenda, "top
 
 
 def generated_pages():
-    return [episode_page(e) for e in EPISODIOS] + topic_pages() + guest_pages()
+    return [episode_page(e) for e in EPISODIOS] + [retired_page(e) for e in RETIRADOS] + topic_pages() + guest_pages()
 
 
 # ---------- motor de plantillas ----------
@@ -1163,7 +1226,22 @@ def csp():
     ])
 
 
-AGENDA_REMOTA = agenda_remota()
+def video_xml(ld):
+    """Vídeo de la página para el sitemap. El reproductor se carga al pulsar (sin avisar antes a Google), así que hay que
+    decirle al buscador qué vídeo hay: se rellena con los mismos datos que el VideoObject."""
+    if not ld:
+        return ""
+    secs = sum(int(n or 0) * k for n, k in zip(re.match(r"PT(?:(\d+)H)?(\d+)M(\d+)S", ld["duration"]).groups(), (3600, 60, 1)))
+    tags = [("thumbnail_loc", ld["thumbnailUrl"][0]), ("title", ld["name"]), ("description", cut(ld["description"], 2000)),
+            ("player_loc", ld["embedUrl"]), ("duration", secs), ("publication_date", ld.get("uploadDate")),
+            ("view_count", ld.get("interactionStatistic", {}).get("userInteractionCount"))]
+    return "<video:video>" + "".join(f"<video:{k}>{esc(str(v))}</video:{k}>" for k, v in tags if v) + "</video:video>"
+
+
+def ignorar_retirados(carpeta, nombres):
+    """Las miniaturas de los episodios retirados tampoco se publican."""
+    fuera = {e["id"] for e in RETIRADOS}
+    return {n for n in nombres if Path(n).stem in fuera}
 
 
 def build():
@@ -1173,8 +1251,7 @@ def build():
     for item in STATIC:
         src = ROOT / item
         if src.is_dir():
-            # data/videos (transcripciones en bruto) no se publica: la web usa el índice data/busqueda.json
-            shutil.copytree(src, OUT / item, ignore=shutil.ignore_patterns("videos") if item == "data" else None)
+            shutil.copytree(src, OUT / item, ignore=ignorar_retirados)
         elif src.exists():
             shutil.copy2(src, OUT / item)
 
@@ -1202,7 +1279,7 @@ def build():
         dest.write_text(page_html, encoding="utf-8")
         if url != "/404.html" and "noindex" not in ctx["robots"]:
             lastmod = meta.get("lastmod") or (last_date(EPISODIOS) if url in ("/", "/episodios/") else None)
-            pages.append((url, meta.get("priority", "0.6"), lastmod))
+            pages.append((url, meta.get("priority", "0.6"), lastmod, meta.get("video")))
 
     for path in sorted((SRC / "pages").glob("*.html")):
         meta, body = parse_page(path)
@@ -1224,14 +1301,24 @@ def build():
 
     write_posters_md()
 
-    # Índice de búsqueda en transcripciones (solo programas completos)
-    idx = search_index()
-    (OUT / "data" / "busqueda.json").write_text(json.dumps(idx, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    n_buscador = write_search(OUT / "data" / "buscador")
+    # Lista de vídeos para el panel. La carpeta data/ no se publica entera: incluye lo retirado y lo que está en revisión.
+    (OUT / "data" / "episodios.json").write_text(json.dumps(
+        [{k: e.get(k) for k in ("id", "title", "slug", "published", "kind")} | {"transcrito": bool(VIDEO_DATA.get(e["id"], {}).get("transcript"))}
+         for e in EPISODIOS], ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # Estado de la web para la pestaña Salud del panel y para scripts/vigilar.py
+    progs = [e for e in EPISODIOS if e.get("kind") == "programa"]
+    (OUT / "data" / "estado.json").write_text(json.dumps({
+        "generada": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "version": os.environ.get("GITHUB_SHA", "local")[:7],
+        "youtube": YT_LIVE.get("updated"), "videos": len(EPISODIOS), "programas": len(progs),
+        "sin_transcripcion": [e["id"] for e in progs if e["transcripcion"] and not VIDEO_DATA.get(e["id"], {}).get("transcript")],
+        "vigilancia": load("data/vigilancia.json", {})}, ensure_ascii=False), encoding="utf-8")
 
     # lastmod solo donde sabemos de verdad cuándo cambió (fecha del episodio más reciente de la página)
-    urls = "".join(f"  <url><loc>{BASE_URL}{u}</loc>{f'<lastmod>{m}</lastmod>' if m else ''}<priority>{p}</priority></url>\n"
-                   for u, p, m in pages)
-    (OUT / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n', encoding="utf-8")
+    urls = "".join(f"  <url><loc>{BASE_URL}{u}</loc>{f'<lastmod>{m}</lastmod>' if m else ''}<priority>{p}</priority>{video_xml(v)}</url>\n"
+                   for u, p, m, v in pages)
+    (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+                                     f'xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n{urls}</urlset>\n', encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n", encoding="utf-8")
     expires = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=365)).strftime("%Y-%m-%dT00:00:00Z")
     (OUT / ".well-known").mkdir()
@@ -1243,7 +1330,7 @@ def build():
     if INDEXNOW_KEY:
         (OUT / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
     print(f"Web generada en {OUT} · {len(pages)} páginas indexables · {len(EPISODIOS)} vídeos · "
-          f"{len(idx)} programas en el buscador · {BASE_URL}")
+          f"{n_buscador} programas en el buscador · {len(RETIRADOS)} retirados · {BASE_URL}")
 
 
 if __name__ == "__main__":

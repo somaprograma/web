@@ -520,7 +520,7 @@ begin
       'mensajes',       (select coalesce(json_agg(t order by id), '[]') from mensajes t),
       'agenda',         (select coalesce(json_agg(t order by id), '[]') from agenda t),
       'temas_votacion', (select coalesce(json_agg(t order by id), '[]') from temas_votacion t),
-      'votos',          (select coalesce(json_agg(json_build_object('tema_id', tema_id, 'creado', creado) order by id), '[]') from votos),
+      'votos',          (select coalesce(json_agg(json_build_object('id', id, 'tema_id', tema_id, 'creado', creado) order by id), '[]') from votos),  -- sin la huella
       'visitas',        (select coalesce(json_agg(t order by dia, ruta, origen), '[]') from visitas t),
       'episodios_web',  (select coalesce(json_agg(t order by id), '[]') from episodios_web t)));
 end $$;

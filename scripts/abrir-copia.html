@@ -60,12 +60,14 @@ function aSql(c) {
       var datos = JSON.stringify(filas.slice(i, i + 200)), marca = '$copia$';
       while (datos.indexOf(marca) !== -1) marca = marca.replace('$copia', '$copia_');
       out.push(t === 'votos'
-        ? 'insert into public.votos (tema_id, creado) select tema_id, creado from jsonb_populate_recordset(null::public.votos, ' + marca + datos + marca + '::jsonb);'
+        ? (filas[0] && filas[0].id != null  // las copias antiguas no traían el número de voto: restaurarlas dos veces los duplicaría
+          ? 'insert into public.votos (id, tema_id, creado) overriding system value select id, tema_id, creado from jsonb_populate_recordset(null::public.votos, ' + marca + datos + marca + '::jsonb) on conflict do nothing;'
+          : 'insert into public.votos (tema_id, creado) select tema_id, creado from jsonb_populate_recordset(null::public.votos, ' + marca + datos + marca + '::jsonb);')
         : 'insert into public.' + t + (['visitas', 'episodios_web'].indexOf(t) === -1 ? ' overriding system value' : '') +
           ' select * from jsonb_populate_recordset(null::public.' + t + ', ' + marca + datos + marca + '::jsonb) on conflict do nothing;');
     }
   });
-  ['temas_votacion', 'agenda', 'patrocinios', 'mensajes'].forEach(function (t) {
+  ['temas_votacion', 'votos', 'agenda', 'patrocinios', 'mensajes'].forEach(function (t) {
     out.push("select setval(pg_get_serial_sequence('public." + t + "', 'id'), greatest((select max(id) from public." + t + '), 1));');
   });
   out.push('alter table public.patrocinios enable trigger user;', 'alter table public.mensajes enable trigger user;', 'commit;');

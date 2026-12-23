@@ -1018,7 +1018,7 @@ def c_site_ld(_=""):
                           "en formatos como 1 contra 5, cara a cara y entrevistas.",
            "founder": [{"@type": "Person", "name": m["name"], "jobTitle": m.get("role"),
                         "sameAs": [u for _, u in m.get("socials", [])]} for m in team],
-           "sameAs": [s["url"] for s in socials_in("")],
+           "sameAs": [s["url"] for s in socials_in("")] + ([SITE["wikidata"]] if SITE.get("wikidata") else []),
            "knowsAbout": [t["name"] for t in TEMAS]}
     web = {"@type": "WebSite", "@id": BASE_URL + "/#web", "name": "SOMA", "url": BASE_URL + "/", "inLanguage": "es",
            "publisher": {"@id": BASE_URL + "/#org"}}
@@ -1039,6 +1039,7 @@ def llms_txt():
            f"- Formatos: 1 contra 5, cara a cara, entrevistas y especiales",
            f"- {len(progs)} programas completos publicados; el último, el {fecha_es(last_date(progs) or '')}",
            f"- Canal de YouTube: https://www.youtube.com/@{SITE['youtube_handle']}",
+           *([f"- Wikidata: {SITE['wikidata']}"] if SITE.get('wikidata') else []),
            f"- Contacto: {SITE['email']}",
            "- Cada página de episodio incluye capítulos y la transcripción completa de lo que se dijo.",
            "", "## Secciones",

@@ -74,7 +74,7 @@ def datos_cerrados():
     abiertas = any(supabase(f"/rest/v1/{t}?select=id&limit=0")[0] == 200 for t in ("mensajes", "patrocinios"))
     codigo, _, cuerpo = supabase("/auth/v1/settings")
     altas = codigo == 200 and not json.loads(cuerpo).get("disable_signup")
-    return [("mal", "Hay que revisar hoy mismo la configuración de Supabase: manual de emergencia, apartado «Supabase».")] if abiertas or altas else []
+    return [("mal", "Hay que revisar hoy mismo la configuración de Supabase: EMERGENCIA.md del repositorio, apartado «Supabase».")] if abiertas or altas else []
 
 
 def redirecciones():

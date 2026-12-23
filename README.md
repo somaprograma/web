@@ -2,6 +2,8 @@
 
 Web estática generada con Python (sin dependencias) y publicada en GitHub Pages.
 
+> Si algo falla o llega un aviso de GitHub, abre [EMERGENCIA.md](EMERGENCIA.md).
+
 ## Cómo está organizada
 
 | Carpeta / archivo | Qué contiene | ¿Quién lo edita? |

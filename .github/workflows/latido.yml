@@ -31,5 +31,5 @@ jobs:
           key: vigilancia-${{ github.run_id }}
       - if: steps.mirar.outcome == 'failure'
         run: |
-          echo "::error::La web o los formularios no funcionan bien. Mira el paso anterior y el manual de emergencia."
+          echo "::error::La web o los formularios no funcionan bien. Mira el paso anterior y EMERGENCIA.md del repositorio."
           exit 1

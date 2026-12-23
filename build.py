@@ -660,10 +660,6 @@ def c_follow(_=""):
             '<div class="follow">' + "".join(parts) + "</div></section>")
 
 
-def c_same_as(_=""):
-    return json.dumps([s["url"] for s in socials_in("")], ensure_ascii=False)
-
-
 def c_year(_=""):
     return str(dt.date.today().year)
 
@@ -686,12 +682,12 @@ def c_vota(que):
 COMPONENTES = {
     "vota": c_vota,
     "episodes_latest": c_episodes_latest, "episodes_top": c_episodes_top, "archive": c_archive,
-    "stats": c_stats, "latest_id": c_latest_id, "latest_title": c_latest_title, "latest_poster": c_latest_poster,
+    "stats": c_stats, "latest_id": c_latest_id, "latest_title": c_latest_title,
     "latest_poster_img": c_latest_poster_img, "views_of": c_views_of,
     "team_cards": c_team_cards, "team_dialogs": c_team_dialogs, "team_full": c_team_full,
     "support": c_support, "newsletter": c_newsletter, "support_free": c_support_free, "why": c_why, "offers": c_offers,
     "offer_options": c_offer_options, "sponsors": c_sponsors, "sponsor_note": c_sponsor_note,
-    "footer_socials": c_footer_socials, "footer_col": c_footer_col, "follow": c_follow, "same_as": c_same_as,
+    "footer_socials": c_footer_socials, "footer_col": c_footer_col, "follow": c_follow,
     "year": c_year, "today": c_today,
 }
 

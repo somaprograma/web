@@ -25,13 +25,6 @@ body.b { font-size: 18px; line-height: 1.65; --soft: #DED7C7; --muted: #C2BBAD; 
 .b-stats .stat-label { font-size: 16px; color: var(--soft); }
 
 /* Formatos */
-.b-formats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; }
-.b-format { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 32px 28px 28px; margin: 0; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid rgba(201, 162, 74, 0.3); border-radius: 8px; cursor: pointer; transition: border-color .2s, transform .2s; }
-.b-format:hover { border-color: var(--gold); transform: translateY(-3px); }
-.b-format:hover .sticker { transform: rotate(0deg) scale(1.06); }
-.b-sticker { width: 88px; height: 88px; margin-bottom: 8px; }
-.b-format-name { font-family: var(--serif); font-weight: 600; font-size: 32px; line-height: 1.1; color: var(--title); }
-.b-format-line { color: var(--soft); }
 
 /* Listas con check y negritas */
 .b-ticks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: clamp(18px, 1.5vw, 20px); color: var(--soft); }
@@ -96,10 +89,7 @@ body.b { font-size: 18px; line-height: 1.65; --soft: #DED7C7; --muted: #C2BBAD; 
 .b .member-role { font-size: 16px; color: var(--soft); }
 
 /* Patrocinio */
-.b-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 24px 40px; margin: 0; padding-block: 28px; border-block: 1px solid var(--line); }
-.b-facts div { display: flex; flex-direction: column; gap: 6px; }
-.b-facts dt { font-family: var(--serif); font-weight: 600; font-size: clamp(40px, 4.6vw, 56px); line-height: 1; color: var(--gold); }
-.b-facts dd { margin: 0; color: var(--soft); }
+
 .b-offers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 .b-offer { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px 18px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .b-offer-logo { width: 44px; height: 44px; border-radius: 50%; }
@@ -124,10 +114,10 @@ body.b { font-size: 18px; line-height: 1.65; --soft: #DED7C7; --muted: #C2BBAD; 
 
 @media (max-width: 600px) {
   .b-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; }
-  .b-format { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 18px; row-gap: 4px; padding: 22px 20px; }
-  .b-format .b-sticker { width: 64px; height: 64px; margin: 0; grid-row: span 3; }
-  .b-format-name { font-size: 26px; }
-  .b-format .b-more { padding-top: 6px; }
+  
+  
+  
+  
   .b .fx-eps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .b .fx-ep { font-size: 13px; }
   .b-stats { gap: 12px; }
@@ -153,7 +143,6 @@ body.b { font-size: 18px; line-height: 1.65; --soft: #DED7C7; --muted: #C2BBAD; 
   .b-why li { padding: 16px 14px; font-size: 15px; }
   .b-why-num { font-size: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { .b-format { transition: none; } .b-format:hover { transform: none; } }
 
 /* Reproductor ligero: miniatura + botón, el iframe solo se carga al pulsar */
 .player-btn { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: #000; cursor: pointer; display: grid; place-items: center; }

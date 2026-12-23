@@ -162,7 +162,7 @@ class Cambios(unittest.TestCase):
 
         def preparar(d):
             eps = json.loads(leer(d / "data/episodios.json"))
-            progs = [e for e in eps if e["kind"] == "programa" and json.loads(leer(d / f"data/videos/{e['id']}.json"))["transcript"]]
+            progs = [e for e in eps if e["kind"] == "programa" and (d / f"data/videos/{e['id']}.json").exists() and json.loads(leer(d / f"data/videos/{e['id']}.json"))["transcript"]]
             cls.retirado, cls.oculto, cls.retocado, cls.solo_yt, cls.conservado = progs[:5]
             cls.palabra = "palabraunicadeprueba"
             for e in (cls.retirado, cls.oculto, cls.retocado):

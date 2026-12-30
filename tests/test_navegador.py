@@ -235,7 +235,7 @@ class Navegador(unittest.TestCase):
         p.locator("[data-tab=salud]").click()
         p.wait_for_selector(".adm-salud")
         self.assertIn("Hay un problema", p.locator(".adm-total").inner_text())
-        self.assertIn("Resend respondió 403", p.locator(".adm-salud.is-mal").all_inner_texts()[0] + p.locator(".adm-salud.is-mal").all_inner_texts()[-1])
+        self.assertIn("Resend respondió 403", "\n".join(p.locator(".adm-salud.is-mal").all_inner_texts()))  # no depende de cuántos avisos más haya
 
     def test_panel_episodio(self):
         p = self.entrar()

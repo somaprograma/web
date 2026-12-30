@@ -636,7 +636,7 @@
       if (vig.certificado_caduca) add(nivel(-dias(vig.certificado_caduca), -20, -10), 'Conexión segura (HTTPS)', 'El certificado vale ' + dias(vig.certificado_caduca) + ' días más. Se renueva solo.');
       (vig.problemas || []).forEach(function (p) { add(p.nivel, 'Vigilancia', p.texto); });
       if (vig.fecha) add(nivel(horas(vig.fecha), 48, 96), 'Revisión diaria', 'Última ' + hace(vig.fecha) + '.');
-      if ((web.sin_transcripcion || []).length) add('ojo', 'Transcripciones', web.sin_transcripcion.length + ' programas sin transcripción. Súbela en la pestaña Episodios.');
+      if ((web.sin_transcripcion || []).length) add('ojo', 'Transcripciones', (web.sin_transcripcion.length === 1 ? '1 programa sin transcripción' : web.sin_transcripcion.length + ' programas sin transcripción') + '. Súbela en la pestaña Episodios.');
       var peor = filas.some(function (f) { return f[0] === 'mal'; }) ? 'mal' : filas.some(function (f) { return f[0] === 'ojo'; }) ? 'ojo' : 'bien';
       var NOMBRE = { bien: 'Bien', ojo: 'Atención', mal: 'Problema' };
 

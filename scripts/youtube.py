@@ -96,7 +96,7 @@ def ficha(v):
     """Convierte un vídeo de la API en una entrada del catálogo. None si no va en la web."""
     if v["status"]["privacyStatus"] != "public" or v["snippet"].get("liveBroadcastContent", "none") != "none":
         return None  # ocultos, privados y estrenos sin publicar nunca salen
-    secs = iso_seconds(v["contentDetails"]["duration"])
+    secs = iso_seconds(v["contentDetails"].get("duration"))
     if secs < MIN_SECONDS:
         return None
     titulo = v["snippet"]["title"].strip()
